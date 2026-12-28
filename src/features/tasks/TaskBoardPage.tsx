@@ -2,13 +2,12 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
-import { Clock, Plus } from 'lucide-react';
+import { Calendar, Plus } from 'lucide-react';
 import { tasksService } from '@/services/tasks.service';
 import type { TaskRecord, TaskStatus } from '@/types/database.types';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { PriorityBadge } from '@/components/shared/StatusBadge';
-import { formatDurationHuman } from '@/utils/formatters';
 import { formatISTDate } from '@/utils/timezone';
 
 const BOARD_COLUMNS: Array<{ title: string; statuses: TaskStatus[]; accent: string }> = [
@@ -81,9 +80,8 @@ export function TaskBoardPage() {
                           </div>
                           <div className="pt-2 border-t border-[#E2E8F0] flex items-center justify-between text-[11px] text-[#64748B] tabular-nums">
                             <span className="inline-flex items-center gap-1">
-                              <Clock className="h-3 w-3" /> {formatDurationHuman(t.actual_seconds)}
+                              <Calendar className="h-3 w-3" /> {t.deadline ? `Due ${formatISTDate(t.deadline)}` : 'No deadline'}
                             </span>
-                            <span>{t.deadline ? `Due ${formatISTDate(t.deadline)}` : 'No deadline'}</span>
                           </div>
                         </Card>
                       </motion.div>

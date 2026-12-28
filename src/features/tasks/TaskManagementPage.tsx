@@ -11,7 +11,6 @@ import { Modal } from '@/components/ui/Modal';
 import { TableSkeleton } from '@/components/ui/Skeleton';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { PriorityBadge, TaskStatusBadge } from '@/components/shared/StatusBadge';
-import { formatDurationHuman } from '@/utils/formatters';
 import { formatISTDateTime, istDatetimeLocalToUTCISO, toISTDatetimeLocalValue } from '@/utils/timezone';
 
 export function TaskManagementPage() {
@@ -85,9 +84,9 @@ export function TaskManagementPage() {
     return matchesSearch && matchesStatus && matchesEmployee;
   });
 
-  const summaryTrackedSec = filtered.reduce((s, t) => s + (t.actual_seconds || 0), 0);
   const summaryVerified = filtered.filter((t) => t.status === 'Verified').length;
   const summaryPending = filtered.filter((t) => ['Submitted', 'Under Review'].includes(t.status)).length;
+  const summaryInProgress = filtered.filter((t) => ['Accepted', 'In Progress'].includes(t.status)).length;
 
   const isOverdue = (t: TaskRecord) => {
     if (!t.deadline || ['Verified', 'Rejected'].includes(t.status)) return false;
@@ -159,8 +158,8 @@ export function TaskManagementPage() {
           <p className="text-lg font-bold text-[#4D2A00] tabular-nums">{filtered.length}</p>
         </Card>
         <Card className="p-3.5">
-          <p className="text-[11px] text-[#7A6A58]">Total Tracked Time</p>
-          <p className="text-lg font-bold text-[#4D2A00] tabular-nums">{formatDurationHuman(summaryTrackedSec)}</p>
+          <p className="text-[11px] text-[#7A6A58]">Active / Accepted</p>
+          <p className="text-lg font-bold text-[#2563EB] tabular-nums">{summaryInProgress}</p>
         </Card>
         <Card className="p-3.5">
           <p className="text-[11px] text-[#7A6A58]">Verified</p>
@@ -196,7 +195,6 @@ export function TaskManagementPage() {
                   <th className="py-3 px-4">Priority</th>
                   <th className="py-3 px-4">Status</th>
                   <th className="py-3 px-4">Deadline (IST)</th>
-                  <th className="py-3 px-4">Tracked Time</th>
                   <th className="py-3 px-5 text-right">Edit</th>
                 </tr>
               </thead>
@@ -219,7 +217,6 @@ export function TaskManagementPage() {
                     <td className="py-3.5 px-4"><PriorityBadge priority={t.priority} /></td>
                     <td className="py-3.5 px-4"><TaskStatusBadge status={t.status} /></td>
                     <td className="py-3.5 px-4 text-xs text-[#64748B] tabular-nums">{formatISTDateTime(t.deadline)}</td>
-                    <td className="py-3.5 px-4 text-xs font-semibold tabular-nums">{formatDurationHuman(t.actual_seconds)}</td>
                     <td className="py-3.5 px-5 text-right">
                       <Button size="sm" variant="ghost" onClick={() => openEdit(t)} icon={<Edit3 className="h-3.5 w-3.5" />}>
                         Edit

@@ -9,7 +9,6 @@ import { Badge } from '@/components/ui/Badge';
 import { TableSkeleton } from '@/components/ui/Skeleton';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { TaskStatusBadge } from '@/components/shared/StatusBadge';
-import { formatDurationHuman } from '@/utils/formatters';
 import { formatISTDateTime } from '@/utils/timezone';
 
 export function SubmissionHistoryPage() {
@@ -54,8 +53,7 @@ export function SubmissionHistoryPage() {
                   </div>
                   <p className="text-xs text-[#64748B]">{sub.remarks}</p>
                 </div>
-                <div className="text-right text-xs text-[#64748B] tabular-nums shrink-0">
-                  <p className="font-semibold text-[#172033]">{formatDurationHuman(sub.actual_seconds_at_submission)}</p>
+                <div className="text-right text-xs text-[#7A6A58] tabular-nums shrink-0">
                   <p>{formatISTDateTime(sub.submitted_at)}</p>
                 </div>
               </div>

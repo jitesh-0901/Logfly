@@ -12,7 +12,6 @@ import { Badge } from '@/components/ui/Badge';
 import { TableSkeleton } from '@/components/ui/Skeleton';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { PriorityBadge, TaskStatusBadge } from '@/components/shared/StatusBadge';
-import { formatDurationHuman } from '@/utils/formatters';
 import { formatISTDateTime } from '@/utils/timezone';
 
 interface QueueItem {
@@ -184,10 +183,9 @@ export function VerificationCenterPage() {
                       <Badge tone="violet">Revision #{item.latestSubmission.revision_number}</Badge>
                     )}
                   </div>
-                  <p className="text-xs text-[#64748B]">
+                  <p className="text-xs text-[#7A6A58]">
                     Submitted by <strong>{item.latestSubmission?.submitter?.full_name ?? item.task.assignment?.employee?.full_name ?? 'Employee'}</strong>{' '}
-                    · {item.latestSubmission ? formatISTDateTime(item.latestSubmission.submitted_at) : '—'} · Actual Time:{' '}
-                    <strong className="text-[#172033] tabular-nums">{formatDurationHuman(item.task.actual_seconds)}</strong>
+                    · {item.latestSubmission ? formatISTDateTime(item.latestSubmission.submitted_at) : '—'}
                   </p>
                   {item.latestSubmission && (
                     <p className="text-xs text-[#172033] bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-3 mt-2">
@@ -217,7 +215,7 @@ export function VerificationCenterPage() {
         title={selected?.task.title ?? 'Review Submission'}
         subtitle={
           selected?.latestSubmission
-            ? `Revision #${selected.latestSubmission.revision_number} · Tracked ${formatDurationHuman(selected.latestSubmission.actual_seconds_at_submission)}`
+            ? `Revision #${selected.latestSubmission.revision_number} · ${formatISTDateTime(selected.latestSubmission.submitted_at)}`
             : undefined
         }
         maxWidth="lg"

@@ -1,5 +1,6 @@
 import { supabase } from '@/services/supabase';
-import type { MeetingRecord } from '@/types/database.types';
+import { notificationsService } from '@/services/notifications.service';
+import type { MeetingRecord, TaskPriority } from '@/types/database.types';
 
 export const meetingsService = {
   async getMeetings(): Promise<MeetingRecord[]> {
@@ -20,34 +21,49 @@ export const meetingsService = {
     meet_url: string;
     scheduled_at: string;
     duration_minutes: number;
+    priority: TaskPriority;
     agenda: string;
     assigned_to: string | null;
     created_by: string;
     notifyUserIds: string[];
   }): Promise<MeetingRecord> {
-    const { data, error } = await supabase
+    const baseRow = {
+      title: payload.title.trim(),
+      meet_url: payload.meet_url.trim(),
+      scheduled_at: payload.scheduled_at,
+      duration_minutes: payload.duration_minutes,
+      agenda: payload.agenda.trim(),
+      assigned_to: payload.assigned_to,
+      created_by: payload.created_by,
+    };
+
+    let { data, error } = await supabase
       .from('meetings')
-      .insert({
-        title: payload.title.trim(),
-        meet_url: payload.meet_url.trim(),
-        scheduled_at: payload.scheduled_at,
-        duration_minutes: payload.duration_minutes,
-        agenda: payload.agenda.trim(),
-        assigned_to: payload.assigned_to,
-        created_by: payload.created_by,
-      })
+      .insert({ ...baseRow, priority: payload.priority })
       .select('*')
       .single();
+
+    // Fallback if 007_meeting_priority.sql has not been applied yet
+    if (error && (error.code === '42703' || error.message?.includes('priority'))) {
+      const retry = await supabase.from('meetings').insert(baseRow).select('*').single();
+      data = retry.data;
+      error = retry.error;
+    }
+
     if (error) throw error;
 
-    // Notify assigned employee(s)
+    // Notify assigned employee(s) without blocking meeting creation
+    const whenText = new Date(payload.scheduled_at).toLocaleString('en-IN', {
+      timeZone: 'Asia/Kolkata',
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    });
     for (const uid of payload.notifyUserIds) {
-      await supabase.rpc('send_admin_notification', {
-        p_user_id: uid,
-        p_title: `Meeting Assigned: ${payload.title.trim()}`,
-        p_message: `Join link: ${payload.meet_url.trim()}`,
-        p_related_task_id: null,
-      });
+      await notificationsService.notifyUserSafe(
+        uid,
+        `Meeting Assigned (${payload.priority}): ${payload.title.trim()}`,
+        `${whenText} IST · Join: ${payload.meet_url.trim()}`
+      );
     }
 
     return data as MeetingRecord;

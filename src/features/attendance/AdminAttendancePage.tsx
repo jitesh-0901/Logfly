@@ -11,7 +11,8 @@ import { TableSkeleton } from '@/components/ui/Skeleton';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { AttendanceStatusBadge, CorrectionStatusBadge } from '@/components/shared/StatusBadge';
 import { formatDurationHuman } from '@/utils/formatters';
-import { formatISTDate, formatISTDateTime, formatISTTime } from '@/utils/timezone';
+import { computeAttendancePeriodSummary } from '@/utils/attendanceCalculations';
+import { formatISTDate, formatISTDateTime, formatISTTime, getISTTodayDateString } from '@/utils/timezone';
 
 export function AdminAttendancePage() {
   const [records, setRecords] = useState<AttendanceRecord[]>([]);
@@ -26,7 +27,7 @@ export function AdminAttendancePage() {
   const load = useCallback(async () => {
     try {
       const [att, reqs, emps] = await Promise.all([
-        attendanceService.getAllAttendance({ limit: 120 }),
+        attendanceService.getAllAttendance({ limit: 1000 }),
         attendanceService.getCorrectionRequests(),
         employeesService.getAllProfiles(),
       ]);
@@ -62,9 +63,7 @@ export function AdminAttendancePage() {
 
   const pendingCorrections = corrections.filter((c) => c.status === 'pending');
   const filteredRecords = records.filter((r) => employeeFilter === 'ALL' || r.user_id === employeeFilter);
-  const totalNet = filteredRecords.reduce((s, r) => s + (r.net_seconds || 0), 0);
-  const totalBreak = filteredRecords.reduce((s, r) => s + (r.break_seconds || 0), 0);
-  const lateCount = filteredRecords.filter((r) => r.is_late).length;
+  const periods = computeAttendancePeriodSummary(filteredRecords, getISTTodayDateString());
 
   return (
     <div className="space-y-6">
@@ -86,22 +85,26 @@ export function AdminAttendancePage() {
         </select>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <Card className="p-3.5">
-          <p className="text-[11px] text-[#7A6A58]">Records</p>
-          <p className="text-lg font-bold text-[#4D2A00] tabular-nums">{filteredRecords.length}</p>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <Card className="p-4">
+          <p className="text-[11px] font-medium text-[#7A6A58]">1 Day (Today IST)</p>
+          <p className="text-xl font-bold text-[#4D2A00] mt-1 tabular-nums">{formatDurationHuman(periods.day1.netSeconds)}</p>
+          <p className="text-[11px] text-[#7A6A58] mt-0.5 tabular-nums">{periods.day1.sessions} session(s)</p>
         </Card>
-        <Card className="p-3.5">
-          <p className="text-[11px] text-[#7A6A58]">Total Net Hours</p>
-          <p className="text-lg font-bold text-[#4D2A00] tabular-nums">{formatDurationHuman(totalNet)}</p>
+        <Card className="p-4">
+          <p className="text-[11px] font-medium text-[#7A6A58]">1 Week (Last 7 Days)</p>
+          <p className="text-xl font-bold text-[#2563EB] mt-1 tabular-nums">{formatDurationHuman(periods.week1.netSeconds)}</p>
+          <p className="text-[11px] text-[#7A6A58] mt-0.5 tabular-nums">{periods.week1.sessions} session(s)</p>
         </Card>
-        <Card className="p-3.5">
-          <p className="text-[11px] text-[#7A6A58]">Total Break Time</p>
-          <p className="text-lg font-bold text-[#D97706] tabular-nums">{formatDurationHuman(totalBreak)}</p>
+        <Card className="p-4">
+          <p className="text-[11px] font-medium text-[#7A6A58]">1 Month (Last 30 Days)</p>
+          <p className="text-xl font-bold text-[#14B8A6] mt-1 tabular-nums">{formatDurationHuman(periods.month1.netSeconds)}</p>
+          <p className="text-[11px] text-[#7A6A58] mt-0.5 tabular-nums">{periods.month1.sessions} session(s)</p>
         </Card>
-        <Card className="p-3.5">
-          <p className="text-[11px] text-[#7A6A58]">Late Arrivals</p>
-          <p className="text-lg font-bold text-[#EF4444] tabular-nums">{lateCount}</p>
+        <Card className="p-4">
+          <p className="text-[11px] font-medium text-[#7A6A58]">1 Year (Last 365 Days)</p>
+          <p className="text-xl font-bold text-[#16A34A] mt-1 tabular-nums">{formatDurationHuman(periods.year1.netSeconds)}</p>
+          <p className="text-[11px] text-[#7A6A58] mt-0.5 tabular-nums">{periods.year1.sessions} session(s)</p>
         </Card>
       </div>
 

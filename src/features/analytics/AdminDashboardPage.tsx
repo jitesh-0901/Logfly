@@ -94,20 +94,20 @@ export function AdminDashboardPage() {
     }, {})
   ).map(([name, value]) => ({ name, value }));
 
-  // Graph 3: Per-Employee Attendance vs. Task Hours
+  // Graph 3: Per-Employee Attendance Hours & Verified Tasks
   const employeeComparisonData = employees
     .filter((e) => e.is_active)
     .map((emp) => {
       const empAttSec = attendance
         .filter((a) => a.user_id === emp.id)
         .reduce((s, a) => s + (a.net_seconds || 0), 0);
-      const empTaskSec = tasks
-        .filter((t) => t.assignment?.employee_id === emp.id)
-        .reduce((s, t) => s + (t.actual_seconds || 0), 0);
+      const empVerified = tasks.filter(
+        (t) => t.assignment?.employee_id === emp.id && t.status === 'Verified'
+      ).length;
       return {
         name: emp.full_name.split(' ')[0],
         attendanceHours: Number((empAttSec / 3600).toFixed(1)),
-        taskHours: Number((empTaskSec / 3600).toFixed(1)),
+        verifiedTasks: empVerified,
       };
     });
 
@@ -233,8 +233,8 @@ export function AdminDashboardPage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <Card className="lg:col-span-2">
           <CardHeader
-            title="Employee Hours Comparison"
-            subtitle="Attendance Net Hours vs. Tracked Task Hours"
+            title="Employee Attendance &amp; Verified Tasks"
+            subtitle="Net Attendance Hours vs. Verified Tasks"
           />
           <div className="p-5 h-68">
             {employeeComparisonData.length === 0 ? (
@@ -250,7 +250,7 @@ export function AdminDashboardPage() {
                   <Tooltip />
                   <Legend wrapperStyle={{ fontSize: 12 }} />
                   <Bar dataKey="attendanceHours" name="Attendance (hrs)" fill="#2563EB" radius={[6, 6, 0, 0]} />
-                  <Bar dataKey="taskHours" name="Task Tracked (hrs)" fill="#14B8A6" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="verifiedTasks" name="Verified Tasks" fill="#16A34A" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             )}

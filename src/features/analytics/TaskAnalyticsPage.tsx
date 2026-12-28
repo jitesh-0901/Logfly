@@ -18,11 +18,10 @@ import type { TaskRecord } from '@/types/database.types';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { CardSkeleton } from '@/components/ui/Skeleton';
-import { formatDurationHuman } from '@/utils/formatters';
 import { exportToCsv } from '@/utils/csv';
 import { formatISTDateTime } from '@/utils/timezone';
 
-const COLORS = ['#2563EB', '#14B8A6', '#8B5CF6', '#F59E0B', '#16A34A', '#EF4444'];
+const COLORS = ['#4D2A00', '#2563EB', '#14B8A6', '#8B5CF6', '#F59E0B', '#16A34A', '#EF4444'];
 
 export function TaskAnalyticsPage() {
   const [tasks, setTasks] = useState<TaskRecord[]>([]);
@@ -58,21 +57,21 @@ export function TaskAnalyticsPage() {
     }, {})
   ).map(([name, value]) => ({ name, value }));
 
-  const durationData = tasks.slice(0, 8).map((t) => ({
-    name: t.title.length > 16 ? t.title.slice(0, 16) + '…' : t.title,
-    minutes: Math.round((t.actual_seconds || 0) / 60),
+  const priorityOrder = ['Low', 'Medium', 'High', 'Urgent'] as const;
+  const priorityData = priorityOrder.map((p) => ({
+    name: p,
+    count: tasks.filter((t) => t.priority === p).length,
   }));
 
   const handleExport = () => {
     exportToCsv(
       'task-analytics.csv',
-      ['Title', 'Assignee', 'Priority', 'Status', 'Tracked Minutes', 'Deadline'],
+      ['Title', 'Assignee', 'Priority', 'Status', 'Deadline (IST)'],
       tasks.map((t) => [
         t.title,
         t.assignment?.employee?.full_name ?? 'Unassigned',
         t.priority,
         t.status,
-        Math.round((t.actual_seconds || 0) / 60),
         formatISTDateTime(t.deadline),
       ])
     );
@@ -82,8 +81,8 @@ export function TaskAnalyticsPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-[#172033]">Task Analytics</h1>
-          <p className="text-sm text-[#64748B] mt-0.5">Completion velocity, verification queue, and tracked task durations.</p>
+          <h1 className="text-2xl font-bold text-[#4D2A00]">Task Analytics</h1>
+          <p className="text-sm text-[#7A6A58] mt-0.5">Task completion velocity, verification queue, and priority breakdown.</p>
         </div>
         <Button variant="outline" onClick={handleExport} icon={<Download className="h-4 w-4" />} disabled={tasks.length === 0}>
           Export CSV
@@ -92,36 +91,36 @@ export function TaskAnalyticsPage() {
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <Card className="p-5">
-          <p className="text-xs text-[#64748B]">Total Tasks</p>
-          <p className="text-2xl font-bold text-[#172033] mt-1 tabular-nums">{tasks.length}</p>
+          <p className="text-xs text-[#7A6A58]">Total Tasks</p>
+          <p className="text-2xl font-bold text-[#4D2A00] mt-1 tabular-nums">{tasks.length}</p>
         </Card>
         <Card className="p-5">
-          <p className="text-xs text-[#64748B]">Verified Completed</p>
+          <p className="text-xs text-[#7A6A58]">Verified Completed</p>
           <p className="text-2xl font-bold text-[#16A34A] mt-1 tabular-nums">{verified.length}</p>
         </Card>
         <Card className="p-5">
-          <p className="text-xs text-[#64748B]">Pending Reviews</p>
+          <p className="text-xs text-[#7A6A58]">Pending Reviews</p>
           <p className="text-2xl font-bold text-[#8B5CF6] mt-1 tabular-nums">{pendingReview.length}</p>
         </Card>
         <Card className="p-5">
-          <p className="text-xs text-[#64748B]">Overdue / Revisions</p>
+          <p className="text-xs text-[#7A6A58]">Overdue / Revisions</p>
           <p className="text-2xl font-bold text-[#EF4444] mt-1 tabular-nums">
-            {overdue.length} <span className="text-xs font-normal text-[#64748B]">/ {revisionReq.length} rev</span>
+            {overdue.length} <span className="text-xs font-normal text-[#7A6A58]">/ {revisionReq.length} rev</span>
           </p>
         </Card>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card>
-          <CardHeader title="Tracked Task Duration (Minutes)" subtitle="Actual server-recorded work time (not double-counted as attendance)" />
+          <CardHeader title="Tasks by Priority" subtitle="Workload distribution across priority levels" />
           <div className="p-5 h-72">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={durationData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
-                <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#64748B' }} />
-                <YAxis tick={{ fontSize: 11, fill: '#64748B' }} />
+              <BarChart data={priorityData}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#E8DFD3" vertical={false} />
+                <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#7A6A58' }} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#7A6A58' }} />
                 <Tooltip />
-                <Bar dataKey="minutes" fill="#2563EB" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="count" name="Tasks" fill="#4D2A00" radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -131,7 +130,7 @@ export function TaskAnalyticsPage() {
           <CardHeader title="Task Status Distribution" />
           <div className="p-5 h-72 flex items-center justify-center">
             {statusCounts.length === 0 ? (
-              <p className="text-xs text-[#64748B]">No task data yet.</p>
+              <p className="text-xs text-[#7A6A58]">No task data yet.</p>
             ) : (
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
@@ -147,10 +146,6 @@ export function TaskAnalyticsPage() {
           </div>
         </Card>
       </div>
-
-      <Card>
-        <CardHeader title="Total Tracked Effort" subtitle={`Combined task time: ${formatDurationHuman(tasks.reduce((s, t) => s + (t.actual_seconds || 0), 0))}`} />
-      </Card>
     </div>
   );
 }

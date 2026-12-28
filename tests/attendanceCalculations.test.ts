@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calculateAttendanceMetrics } from '../src/utils/attendanceCalculations.ts';
+import { calculateAttendanceMetrics, computeAttendancePeriodSummary } from '../src/utils/attendanceCalculations.ts';
 
 test('Scenario 1: Standard 9-hour IST shift with 30m lunch + 15m short break (on-time)', () => {
   // 09:30 AM IST -> 04:00 AM UTC; 06:30 PM IST -> 13:00 PM UTC
@@ -70,4 +70,25 @@ test('Scenario 5: Invalid check-out earlier than check-in throws error', () => {
       breakDurationsSeconds: [],
     });
   }, /Check-out time cannot be earlier than check-in time/);
+});
+
+test('Scenario 6: Period contribution summary (1 Day, 1 Week, 1 Month, 1 Year)', () => {
+  const summary = computeAttendancePeriodSummary(
+    [
+      { work_date: '2026-12-28', net_seconds: 3600, break_seconds: 300 },   // Today (1D, 1W, 1M, 1Y)
+      { work_date: '2026-12-24', net_seconds: 7200, break_seconds: 600 },   // 4 days ago (1W, 1M, 1Y)
+      { work_date: '2026-12-10', net_seconds: 10800, break_seconds: 900 },  // 18 days ago (1M, 1Y)
+      { work_date: '2026-06-01', net_seconds: 14400, break_seconds: 1200 }, // 210 days ago (1Y)
+    ],
+    '2026-12-28'
+  );
+
+  assert.equal(summary.day1.netSeconds, 3600);
+  assert.equal(summary.day1.sessions, 1);
+  assert.equal(summary.week1.netSeconds, 10800);
+  assert.equal(summary.week1.sessions, 2);
+  assert.equal(summary.month1.netSeconds, 21600);
+  assert.equal(summary.month1.sessions, 3);
+  assert.equal(summary.year1.netSeconds, 36000);
+  assert.equal(summary.year1.sessions, 4);
 });

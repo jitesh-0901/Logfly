@@ -29,4 +29,38 @@ export const notificationsService = {
       .eq('is_read', false);
     if (error) throw error;
   },
+
+  async notifyUserSafe(
+    userId: string,
+    title: string,
+    message: string,
+    relatedTaskId: string | null = null
+  ): Promise<void> {
+    try {
+      await supabase.rpc('send_admin_notification', {
+        p_user_id: userId,
+        p_title: title,
+        p_message: message,
+        p_related_task_id: relatedTaskId,
+      });
+    } catch {
+      // ignore if RPC is not yet deployed
+    }
+  },
+
+  async notifyAllEmployeesSafe(title: string, message: string): Promise<void> {
+    try {
+      const { data } = await supabase
+        .from('profiles')
+        .select('id')
+        .eq('role', 'employee')
+        .eq('is_active', true);
+
+      for (const emp of data ?? []) {
+        await this.notifyUserSafe(emp.id, title, message);
+      }
+    } catch {
+      // ignore transient notification errors
+    }
+  },
 };

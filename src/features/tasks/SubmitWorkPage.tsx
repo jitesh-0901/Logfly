@@ -10,7 +10,6 @@ import { submitTaskSchema } from '@/validation/schemas';
 import type { AttachmentMeta, TaskRecord } from '@/types/database.types';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
-import { formatDurationHuman } from '@/utils/formatters';
 
 type SubmitValues = {
   remarks: string;
@@ -78,8 +77,6 @@ export function SubmitWorkPage() {
     }
   };
 
-  const selectedTask = tasks.find((t) => t.id === selectedTaskId);
-
   return (
     <div className="max-w-2xl space-y-6">
       <div>
@@ -102,17 +99,11 @@ export function SubmitWorkPage() {
               <option value="">Choose an eligible task...</option>
               {tasks.map((t) => (
                 <option key={t.id} value={t.id}>
-                  {t.title} ({t.status} · {formatDurationHuman(t.actual_seconds)})
+                  {t.title} ({t.status})
                 </option>
               ))}
             </select>
           </div>
-
-          {selectedTask && (
-            <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs text-[#64748B]">
-              Current tracked time: <strong className="text-[#172033] tabular-nums">{formatDurationHuman(selectedTask.actual_seconds)}</strong>
-            </div>
-          )}
 
           <div>
             <label className="block text-xs font-medium text-[#172033] mb-1.5">Completion Remarks *</label>

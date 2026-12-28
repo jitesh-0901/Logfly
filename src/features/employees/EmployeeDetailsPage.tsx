@@ -162,9 +162,9 @@ export function EmployeeDetailsPage() {
               tasks.map((t) => (
                 <div key={t.id} className="p-4 flex items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="text-sm font-medium text-[#172033] truncate">{t.title}</p>
-                    <p className="text-xs text-[#64748B] mt-0.5 tabular-nums">
-                      Tracked: {formatDurationHuman(t.actual_seconds)}
+                    <p className="text-sm font-medium text-[#4D2A00] truncate">{t.title}</p>
+                    <p className="text-xs text-[#7A6A58] mt-0.5 tabular-nums">
+                      {t.deadline ? `Due ${formatISTDate(t.deadline)}` : 'No deadline'}
                     </p>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">

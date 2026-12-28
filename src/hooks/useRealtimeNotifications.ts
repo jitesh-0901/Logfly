@@ -29,6 +29,29 @@ export function useRealtimeNotifications(userId: string | undefined) {
     load();
   }, [load]);
 
+  // Periodically trigger automatic deadline approaching & overdue notifications
+  useEffect(() => {
+    if (!userId || !isSupabaseConfigured) return;
+
+    let timerId: number | undefined;
+    const checkDeadlines = async () => {
+      try {
+        const { error } = await supabase.rpc('check_and_notify_deadlines');
+        if (error && error.code === 'PGRST202' && timerId !== undefined) {
+          window.clearInterval(timerId);
+        }
+      } catch {
+        // ignore if 008_deadline_notifications.sql has not been applied yet
+      }
+    };
+
+    checkDeadlines();
+    timerId = window.setInterval(checkDeadlines, 5 * 60 * 1000);
+    return () => {
+      if (timerId !== undefined) window.clearInterval(timerId);
+    };
+  }, [userId]);
+
   useEffect(() => {
     if (!userId || !isSupabaseConfigured) return;
 
@@ -47,6 +70,16 @@ export function useRealtimeNotifications(userId: string | undefined) {
           const item = payload.new as NotificationRecord;
           setNotifications((prev) => [item, ...prev]);
           toast.info(item.title, { description: item.message });
+          if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
+            try {
+              new window.Notification(item.title, {
+                body: item.message,
+                icon: '/favicon.svg',
+              });
+            } catch {
+              // ignore browser notification restriction
+            }
+          }
         }
       )
       .on(

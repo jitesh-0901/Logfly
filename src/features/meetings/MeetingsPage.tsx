@@ -4,10 +4,11 @@ import { Calendar, Copy, ExternalLink, Plus, Trash2, Video } from 'lucide-react'
 import { useAuth } from '@/features/auth/AuthContext';
 import { meetingsService } from '@/services/meetings.service';
 import { employeesService } from '@/services/employees.service';
-import type { MeetingRecord, Profile } from '@/types/database.types';
+import type { MeetingRecord, Profile, TaskPriority } from '@/types/database.types';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
+import { PriorityBadge } from '@/components/shared/StatusBadge';
 import { TableSkeleton } from '@/components/ui/Skeleton';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { formatISTDateTime, istDatetimeLocalToUTCISO } from '@/utils/timezone';
@@ -25,6 +26,7 @@ export function MeetingsPage() {
   const [meetUrl, setMeetUrl] = useState('');
   const [scheduledAt, setScheduledAt] = useState('');
   const [durationMinutes, setDurationMinutes] = useState(30);
+  const [priority, setPriority] = useState<TaskPriority>('Medium');
   const [assignedTo, setAssignedTo] = useState('ALL');
   const [agenda, setAgenda] = useState('');
 
@@ -72,6 +74,7 @@ export function MeetingsPage() {
         meet_url: normalizedUrl,
         scheduled_at: istDatetimeLocalToUTCISO(scheduledAt),
         duration_minutes: Number(durationMinutes) || 30,
+        priority,
         agenda,
         assigned_to: assignedTo === 'ALL' ? null : assignedTo,
         created_by: user.id,
@@ -81,11 +84,13 @@ export function MeetingsPage() {
       setTitle('');
       setMeetUrl('');
       setScheduledAt('');
+      setPriority('Medium');
       setAgenda('');
       setAssignedTo('ALL');
       await load();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to assign meeting');
+      const msg = err instanceof Error ? err.message : (err as { message?: string })?.message;
+      toast.error(msg || 'Failed to assign meeting');
     } finally {
       setSubmitting(false);
     }
@@ -187,6 +192,20 @@ export function MeetingsPage() {
               </div>
 
               <div>
+                <label className="block text-xs font-medium text-[#4D2A00] mb-1">Priority *</label>
+                <select
+                  value={priority}
+                  onChange={(e) => setPriority(e.target.value as TaskPriority)}
+                  className="w-full h-10 px-3 text-sm bg-white border border-[#E8DFD3] rounded-lg"
+                >
+                  <option value="Low">Low</option>
+                  <option value="Medium">Medium</option>
+                  <option value="High">High</option>
+                  <option value="Urgent">Urgent</option>
+                </select>
+              </div>
+
+              <div className="sm:col-span-2 lg:col-span-2">
                 <label className="block text-xs font-medium text-[#4D2A00] mb-1">Agenda / Notes</label>
                 <input
                   type="text"
@@ -236,9 +255,12 @@ export function MeetingsPage() {
                       </p>
                     </div>
                   </div>
-                  <Badge tone={m.assigned_to ? 'blue' : 'violet'}>
-                    {m.assigned_to ? m.assignee?.full_name ?? 'Assigned' : 'All Team'}
-                  </Badge>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <PriorityBadge priority={m.priority ?? 'Medium'} />
+                    <Badge tone={m.assigned_to ? 'blue' : 'violet'}>
+                      {m.assigned_to ? m.assignee?.full_name ?? 'Assigned' : 'All Team'}
+                    </Badge>
+                  </div>
                 </div>
 
                 {m.agenda && <p className="text-xs text-[#7A6A58]">{m.agenda}</p>}

@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS public.meetings (
   meet_url TEXT NOT NULL CHECK (char_length(trim(meet_url)) >= 8),
   scheduled_at TIMESTAMPTZ NOT NULL,
   duration_minutes INTEGER NOT NULL DEFAULT 30 CHECK (duration_minutes > 0 AND duration_minutes <= 480),
+  priority TEXT NOT NULL DEFAULT 'Medium' CHECK (priority IN ('Low', 'Medium', 'High', 'Urgent')),
   agenda TEXT NOT NULL DEFAULT '',
   assigned_to UUID REFERENCES public.profiles(id) ON DELETE CASCADE, -- NULL means All Employees
   created_by UUID NOT NULL REFERENCES public.profiles(id),

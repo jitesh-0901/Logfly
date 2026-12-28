@@ -54,3 +54,52 @@ export function calculateAttendanceMetrics(input: AttendanceCalculationInput): A
     isHalfDay,
   };
 }
+
+export interface PeriodContribution {
+  netSeconds: number;
+  breakSeconds: number;
+  sessions: number;
+}
+
+export interface AttendancePeriodSummary {
+  day1: PeriodContribution;
+  week1: PeriodContribution;
+  month1: PeriodContribution;
+  year1: PeriodContribution;
+}
+
+export function computeAttendancePeriodSummary(
+  records: Array<{ work_date: string; net_seconds: number; break_seconds: number }>,
+  todayIST: string
+): AttendancePeriodSummary {
+  const todayMs = new Date(`${todayIST}T00:00:00+05:30`).getTime();
+  const dayMs = 24 * 60 * 60 * 1000;
+
+  const init = (): PeriodContribution => ({ netSeconds: 0, breakSeconds: 0, sessions: 0 });
+  const result: AttendancePeriodSummary = {
+    day1: init(),
+    week1: init(),
+    month1: init(),
+    year1: init(),
+  };
+
+  for (const r of records) {
+    const recMs = new Date(`${r.work_date}T00:00:00+05:30`).getTime();
+    if (Number.isNaN(recMs)) continue;
+    const diffDays = Math.floor((todayMs - recMs) / dayMs);
+    if (diffDays < 0) continue;
+
+    const add = (bucket: PeriodContribution) => {
+      bucket.netSeconds += r.net_seconds || 0;
+      bucket.breakSeconds += r.break_seconds || 0;
+      bucket.sessions += 1;
+    };
+
+    if (diffDays === 0) add(result.day1);
+    if (diffDays < 7) add(result.week1);
+    if (diffDays < 30) add(result.month1);
+    if (diffDays < 365) add(result.year1);
+  }
+
+  return result;
+}

@@ -230,6 +230,7 @@ export interface MeetingRecord {
   meet_url: string;
   scheduled_at: string;
   duration_minutes: number;
+  priority: TaskPriority;
   agenda: string;
   assigned_to: string | null;
   created_by: string;

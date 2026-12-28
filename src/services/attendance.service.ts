@@ -87,7 +87,7 @@ export const attendanceService = {
     return data as AttendanceRecord;
   },
 
-  async getMyAttendanceHistory(userId: string, limit = 60): Promise<AttendanceRecord[]> {
+  async getMyAttendanceHistory(userId: string, limit = 500): Promise<AttendanceRecord[]> {
     const { data, error } = await supabase
       .from('attendance')
       .select('*, breaks(*)')
@@ -108,7 +108,7 @@ export const attendanceService = {
       .from('attendance')
       .select('*, profile:profiles(*), breaks(*)')
       .order('work_date', { ascending: false })
-      .limit(filters?.limit ?? 120);
+      .limit(filters?.limit ?? 1000);
 
     if (filters?.fromDate) query = query.gte('work_date', filters.fromDate);
     if (filters?.toDate) query = query.lte('work_date', filters.toDate);

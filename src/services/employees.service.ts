@@ -1,4 +1,5 @@
 import { createEphemeralSupabaseClient, supabase } from '@/services/supabase';
+import { notificationsService } from '@/services/notifications.service';
 import type { ActivityLog, Announcement, AnnouncementPriority, Profile, UserRole } from '@/types/database.types';
 
 export const employeesService = {
@@ -27,7 +28,13 @@ export const employeesService = {
   },
 
   async updateRole(id: string, role: UserRole): Promise<Profile> {
-    return this.updateProfile(id, { role });
+    const updated = await this.updateProfile(id, { role });
+    await notificationsService.notifyUserSafe(
+      id,
+      'Account Role Updated',
+      `Your workspace role has been updated to ${role}.`
+    );
+    return updated;
   },
 
   async createEmployeeAccount(payload: {
@@ -62,6 +69,12 @@ export const employeesService = {
       })
       .eq('id', data.user.id);
 
+    await notificationsService.notifyUserSafe(
+      data.user.id,
+      'Welcome to Logfly',
+      `Your account has been provisioned by Admin (${payload.job_title} · ${payload.department}).`
+    );
+
     return {
       userId: data.user.id,
       needsEmailConfirmation: !data.session,
@@ -85,6 +98,10 @@ export const employeesService = {
   }): Promise<Announcement> {
     const { data, error } = await supabase.from('announcements').insert(payload).select('*').single();
     if (error) throw error;
+    await notificationsService.notifyAllEmployeesSafe(
+      `Announcement: ${payload.title}`,
+      payload.content
+    );
     return data as Announcement;
   },
 

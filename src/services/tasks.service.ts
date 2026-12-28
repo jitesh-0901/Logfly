@@ -1,4 +1,5 @@
 import { supabase } from '@/services/supabase';
+import { notificationsService } from '@/services/notifications.service';
 import type {
   AttachmentMeta,
   ReviewDecision,
@@ -175,6 +176,23 @@ export const tasksService = {
   ): Promise<TaskRecord> {
     const { data, error } = await supabase.from('tasks').update(payload).eq('id', taskId).select('*').single();
     if (error) throw error;
+
+    const { data: assignment } = await supabase
+      .from('task_assignments')
+      .select('employee_id')
+      .eq('task_id', taskId)
+      .eq('is_active', true)
+      .maybeSingle();
+
+    if (assignment?.employee_id) {
+      await notificationsService.notifyUserSafe(
+        assignment.employee_id,
+        'Task Details Updated',
+        `Admin updated "${(data as TaskRecord).title}" (Priority: ${(data as TaskRecord).priority}).`,
+        taskId
+      );
+    }
+
     return data as TaskRecord;
   },
 

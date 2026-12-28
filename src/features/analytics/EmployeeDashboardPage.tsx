@@ -9,7 +9,7 @@ import { AttendanceWidget } from '@/features/attendance/AttendanceWidget';
 import type { Announcement, TaskRecord } from '@/types/database.types';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { PriorityBadge, TaskStatusBadge } from '@/components/shared/StatusBadge';
-import { formatDurationHuman } from '@/utils/formatters';
+import { formatISTDateTime } from '@/utils/timezone';
 
 export function EmployeeDashboardPage() {
   const { user, profile } = useAuth();
@@ -92,9 +92,9 @@ export function EmployeeDashboardPage() {
                   className="px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-[#F8FAFC] transition-colors"
                 >
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold text-[#172033] truncate">{t.title}</p>
-                    <p className="text-xs text-[#64748B] tabular-nums mt-0.5">
-                      Tracked: {formatDurationHuman(t.actual_seconds)}
+                    <p className="text-sm font-semibold text-[#4D2A00] truncate">{t.title}</p>
+                    <p className="text-xs text-[#7A6A58] tabular-nums mt-0.5">
+                      {t.deadline ? `Due ${formatISTDateTime(t.deadline)}` : 'No deadline'}
                     </p>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
