@@ -1,4 +1,4 @@
-import { supabase } from '@/services/supabase';
+import { createEphemeralSupabaseClient, supabase } from '@/services/supabase';
 import type { ActivityLog, Announcement, AnnouncementPriority, Profile, UserRole } from '@/types/database.types';
 
 export const employeesService = {
@@ -19,7 +19,7 @@ export const employeesService = {
 
   async updateProfile(
     id: string,
-    payload: Partial<Pick<Profile, 'full_name' | 'phone' | 'job_title' | 'department' | 'role' | 'is_active'>>
+    payload: Partial<Pick<Profile, 'full_name' | 'phone' | 'job_title' | 'department' | 'avatar_url' | 'role' | 'is_active'>>
   ): Promise<Profile> {
     const { data, error } = await supabase.from('profiles').update(payload).eq('id', id).select('*').single();
     if (error) throw error;
@@ -28,6 +28,44 @@ export const employeesService = {
 
   async updateRole(id: string, role: UserRole): Promise<Profile> {
     return this.updateProfile(id, { role });
+  },
+
+  async createEmployeeAccount(payload: {
+    email: string;
+    password: string;
+    full_name: string;
+    job_title: string;
+    department: string;
+    phone?: string;
+  }): Promise<{ userId: string; needsEmailConfirmation: boolean }> {
+    const ephemeral = createEphemeralSupabaseClient();
+    const { data, error } = await ephemeral.auth.signUp({
+      email: payload.email.trim(),
+      password: payload.password,
+      options: {
+        data: { full_name: payload.full_name.trim() },
+      },
+    });
+    if (error) throw error;
+    if (!data.user) throw new Error('User creation failed');
+
+    // Wait briefly for handle_new_user trigger, then update job_title/department/phone as Admin
+    await new Promise((r) => setTimeout(r, 400));
+    await supabase
+      .from('profiles')
+      .update({
+        full_name: payload.full_name.trim(),
+        job_title: payload.job_title.trim(),
+        department: payload.department.trim(),
+        phone: payload.phone?.trim() || null,
+        role: 'employee',
+      })
+      .eq('id', data.user.id);
+
+    return {
+      userId: data.user.id,
+      needsEmailConfirmation: !data.session,
+    };
   },
 
   async getAnnouncements(): Promise<Announcement[]> {

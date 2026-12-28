@@ -60,14 +60,10 @@ CREATE TABLE IF NOT EXISTS public.attendance (
   CONSTRAINT chk_attendance_checkout_after_checkin CHECK (check_out_at IS NULL OR check_out_at >= check_in_at)
 );
 
--- Block duplicate open attendance per employee
+-- Block duplicate simultaneous open attendance per employee (allows unlimited check-in/out sessions per day)
 CREATE UNIQUE INDEX IF NOT EXISTS uq_attendance_open_user
   ON public.attendance(user_id)
   WHERE check_out_at IS NULL;
-
--- One attendance record per employee per IST work date
-CREATE UNIQUE INDEX IF NOT EXISTS uq_attendance_user_work_date
-  ON public.attendance(user_id, work_date);
 
 CREATE INDEX IF NOT EXISTS idx_attendance_user_date ON public.attendance(user_id, work_date DESC);
 CREATE INDEX IF NOT EXISTS idx_attendance_work_date ON public.attendance(work_date DESC);

@@ -11,16 +11,12 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { AttendanceStatusBadge } from '@/components/shared/StatusBadge';
 import { formatDurationHuman } from '@/utils/formatters';
 import { exportToCsv } from '@/utils/csv';
-import { formatISTDate, formatISTTime, getISTTodayDateString } from '@/utils/timezone';
+import { formatISTDate, formatISTTime, getISTMonthStartDateString, getISTTodayDateString } from '@/utils/timezone';
 
 export function AttendanceReportsPage() {
   const [records, setRecords] = useState<AttendanceRecord[]>([]);
   const [employees, setEmployees] = useState<Profile[]>([]);
-  const [fromDate, setFromDate] = useState(() => {
-    const d = new Date();
-    d.setDate(1);
-    return d.toISOString().slice(0, 10);
-  });
+  const [fromDate, setFromDate] = useState(() => getISTMonthStartDateString());
   const [toDate, setToDate] = useState(() => getISTTodayDateString());
   const [selectedUser, setSelectedUser] = useState<string>('');
   const [loading, setLoading] = useState(true);

@@ -7,19 +7,19 @@ export function ProtectedRoute({ allowedRole }: { allowedRole?: UserRole }) {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center">
+      <div className="min-h-screen bg-[#FDFBF7] flex items-center justify-center">
         <div className="flex flex-col items-center gap-3">
-          <div className="h-9 w-9 rounded-xl bg-[#2563EB] flex items-center justify-center text-white font-extrabold animate-pulse">
+          <div className="h-9 w-9 rounded-xl bg-[#4D2A00] flex items-center justify-center text-[#FDFBF7] font-brand font-extrabold animate-pulse">
             L
           </div>
-          <p className="text-xs text-[#64748B] font-medium">Loading Logfly...</p>
+          <p className="text-xs text-[#7A6A58] font-medium">Loading Logfly...</p>
         </div>
       </div>
     );
   }
 
   if (!user || !profile) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to={allowedRole === 'admin' ? '/admin/login' : '/login'} replace />;
   }
 
   if (allowedRole && profile.role !== allowedRole) {

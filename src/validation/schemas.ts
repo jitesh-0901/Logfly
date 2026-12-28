@@ -11,6 +11,15 @@ export const registerSchema = z.object({
   password: z.string().min(8, 'Password must be at least 8 characters'),
 });
 
+export const createEmployeeSchema = z.object({
+  full_name: z.string().min(2, 'Full name must be at least 2 characters').max(80),
+  email: z.string().email('Enter a valid work email address'),
+  password: z.string().min(8, 'Temporary password must be at least 8 characters'),
+  job_title: z.string().min(2, 'Job title is required').max(60),
+  department: z.string().min(2, 'Department is required').max(60),
+  phone: z.string().max(24).optional().or(z.literal('')),
+});
+
 export const profileUpdateSchema = z.object({
   full_name: z.string().min(2, 'Full name is required').max(80),
   phone: z.string().max(24).optional().or(z.literal('')),

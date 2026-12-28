@@ -1,7 +1,19 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Legend,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
 import { AlertCircle, ArrowRight, CheckSquare, Clock, Megaphone, Users } from 'lucide-react';
 import { attendanceService } from '@/services/attendance.service';
 import { employeesService } from '@/services/employees.service';
@@ -14,6 +26,8 @@ import { AttendanceStatusBadge, TaskStatusBadge } from '@/components/shared/Stat
 import { formatDurationHuman } from '@/utils/formatters';
 import { formatISTDate, getISTTodayDateString } from '@/utils/timezone';
 
+const PIE_COLORS = ['#2563EB', '#14B8A6', '#8B5CF6', '#16A34A', '#F59E0B', '#EF4444'];
+
 export function AdminDashboardPage() {
   const [employees, setEmployees] = useState<Profile[]>([]);
   const [attendance, setAttendance] = useState<AttendanceRecord[]>([]);
@@ -24,7 +38,7 @@ export function AdminDashboardPage() {
   useEffect(() => {
     Promise.all([
       employeesService.getAllProfiles(),
-      attendanceService.getAllAttendance({ limit: 40 }),
+      attendanceService.getAllAttendance({ limit: 60 }),
       tasksService.getTasksForAdmin(),
       employeesService.getAnnouncements(),
     ])
@@ -54,23 +68,55 @@ export function AdminDashboardPage() {
     (t) => t.deadline && !['Verified', 'Rejected'].includes(t.status) && new Date(t.deadline).getTime() < Date.now()
   );
 
-  // Aggregate net hours by work_date for chart
-  const hoursByDate = Object.entries(
-    attendance.reduce<Record<string, number>>((acc, a) => {
-      acc[a.work_date] = (acc[a.work_date] || 0) + (a.net_seconds || 0) / 3600;
-      return acc;
-    }, {})
-  )
+  // Graph 1: 7-day Team Net Working Hours & Break Hours
+  const dailyMap = attendance.reduce<Record<string, { netHours: number; breakHours: number }>>((acc, a) => {
+    const cur = acc[a.work_date] ?? { netHours: 0, breakHours: 0 };
+    cur.netHours += (a.net_seconds || 0) / 3600;
+    cur.breakHours += (a.break_seconds || 0) / 3600;
+    acc[a.work_date] = cur;
+    return acc;
+  }, {});
+
+  const hoursByDate = Object.entries(dailyMap)
     .slice(0, 7)
     .reverse()
-    .map(([date, hours]) => ({ date: formatISTDate(date, 'dd MMM'), hours: Number(hours.toFixed(1)) }));
+    .map(([date, vals]) => ({
+      date: formatISTDate(date, 'dd MMM'),
+      netHours: Number(vals.netHours.toFixed(1)),
+      breakHours: Number(vals.breakHours.toFixed(1)),
+    }));
+
+  // Graph 2: Task Status Distribution
+  const taskStatusData = Object.entries(
+    tasks.reduce<Record<string, number>>((acc, t) => {
+      acc[t.status] = (acc[t.status] || 0) + 1;
+      return acc;
+    }, {})
+  ).map(([name, value]) => ({ name, value }));
+
+  // Graph 3: Per-Employee Attendance vs. Task Hours
+  const employeeComparisonData = employees
+    .filter((e) => e.is_active)
+    .map((emp) => {
+      const empAttSec = attendance
+        .filter((a) => a.user_id === emp.id)
+        .reduce((s, a) => s + (a.net_seconds || 0), 0);
+      const empTaskSec = tasks
+        .filter((t) => t.assignment?.employee_id === emp.id)
+        .reduce((s, t) => s + (t.actual_seconds || 0), 0);
+      return {
+        name: emp.full_name.split(' ')[0],
+        attendanceHours: Number((empAttSec / 3600).toFixed(1)),
+        taskHours: Number((empTaskSec / 3600).toFixed(1)),
+      };
+    });
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-[#172033]">Admin Dashboard</h1>
-          <p className="text-sm text-[#64748B] mt-0.5">Company attendance, active work, and verification overview.</p>
+          <p className="text-sm text-[#64748B] mt-0.5">Visual overview of team attendance, task progress, and verification.</p>
         </div>
         <div className="flex items-center gap-2.5">
           <Link to="/admin/tasks/new">
@@ -84,6 +130,7 @@ export function AdminDashboardPage() {
         </div>
       </div>
 
+      {/* KPI Row */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <Card hover delay={0.02} className="p-5">
           <div className="flex items-center justify-between">
@@ -126,13 +173,14 @@ export function AdminDashboardPage() {
         </Card>
       </div>
 
+      {/* Primary Graphs Row */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <Card className="lg:col-span-2">
-          <CardHeader title="Team Net Working Hours" subtitle="Recent 7-day trend (hours)" />
+          <CardHeader title="Team Working & Break Hours" subtitle="7-day attendance trend (hours)" />
           <div className="p-5 h-72">
             {hoursByDate.length === 0 ? (
               <div className="h-full flex items-center justify-center text-xs text-[#64748B]">
-                Attendance chart will populate as team members check out.
+                Attendance graph will populate as team members check in and check out.
               </div>
             ) : (
               <ResponsiveContainer width="100%" height="100%">
@@ -141,7 +189,68 @@ export function AdminDashboardPage() {
                   <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#64748B' }} />
                   <YAxis tick={{ fontSize: 11, fill: '#64748B' }} />
                   <Tooltip />
-                  <Bar dataKey="hours" fill="#2563EB" radius={[6, 6, 0, 0]} />
+                  <Legend wrapperStyle={{ fontSize: 12 }} />
+                  <Bar dataKey="netHours" name="Net Work (hrs)" fill="#4D2A00" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="breakHours" name="Breaks (hrs)" fill="#F59E0B" radius={[6, 6, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            )}
+          </div>
+        </Card>
+
+        <Card>
+          <CardHeader title="Task Pipeline Breakdown" subtitle="Distribution by current status" />
+          <div className="p-5 h-72 flex items-center justify-center">
+            {taskStatusData.length === 0 ? (
+              <p className="text-xs text-[#64748B]">Create tasks to see status distribution.</p>
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={taskStatusData}
+                    dataKey="value"
+                    nameKey="name"
+                    cx="50%"
+                    cy="46%"
+                    innerRadius={48}
+                    outerRadius={80}
+                    paddingAngle={3}
+                  >
+                    {taskStatusData.map((_entry, index) => (
+                      <Cell key={index} fill={PIE_COLORS[index % PIE_COLORS.length]} />
+                    ))}
+                  </Pie>
+                  <Tooltip />
+                  <Legend wrapperStyle={{ fontSize: 11 }} />
+                </PieChart>
+              </ResponsiveContainer>
+            )}
+          </div>
+        </Card>
+      </div>
+
+      {/* Secondary Graph + Today's Attendance */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <Card className="lg:col-span-2">
+          <CardHeader
+            title="Employee Hours Comparison"
+            subtitle="Attendance Net Hours vs. Tracked Task Hours"
+          />
+          <div className="p-5 h-68">
+            {employeeComparisonData.length === 0 ? (
+              <div className="h-full flex items-center justify-center text-xs text-[#64748B]">
+                No active team members yet.
+              </div>
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={employeeComparisonData}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
+                  <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#64748B' }} />
+                  <YAxis tick={{ fontSize: 11, fill: '#64748B' }} />
+                  <Tooltip />
+                  <Legend wrapperStyle={{ fontSize: 12 }} />
+                  <Bar dataKey="attendanceHours" name="Attendance (hrs)" fill="#2563EB" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="taskHours" name="Task Tracked (hrs)" fill="#14B8A6" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             )}
@@ -175,6 +284,7 @@ export function AdminDashboardPage() {
         </Card>
       </div>
 
+      {/* Bottom Row: Recent Tasks + Announcements */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card>
           <CardHeader

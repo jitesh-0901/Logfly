@@ -6,25 +6,19 @@ import { computeElapsedSeconds } from '@/utils/formatters';
  * Survives page refreshes without drifting or relying on setInterval for state.
  */
 export function useServerTimer(startAtIso: string | null | undefined, baseSeconds = 0, subtractSeconds = 0): number {
-  const [elapsed, setElapsed] = useState<number>(() => {
-    if (!startAtIso) return baseSeconds;
-    return Math.max(0, baseSeconds + computeElapsedSeconds(startAtIso) - subtractSeconds);
-  });
+  const [tick, setTick] = useState(0);
 
   useEffect(() => {
-    if (!startAtIso) {
-      setElapsed(baseSeconds);
-      return;
-    }
-
-    const update = () => {
-      setElapsed(Math.max(0, baseSeconds + computeElapsedSeconds(startAtIso) - subtractSeconds));
-    };
-
-    update();
-    const id = window.setInterval(update, 1000);
+    if (!startAtIso) return;
+    const id = window.setInterval(() => {
+      setTick((t) => t + 1);
+    }, 1000);
     return () => window.clearInterval(id);
-  }, [startAtIso, baseSeconds, subtractSeconds]);
+  }, [startAtIso]);
 
-  return elapsed;
+  if (!startAtIso) {
+    return baseSeconds;
+  }
+  void tick;
+  return Math.max(0, baseSeconds + computeElapsedSeconds(startAtIso) - subtractSeconds);
 }

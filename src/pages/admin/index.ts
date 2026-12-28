@@ -1,0 +1,17 @@
+export { AdminLoginPage } from '@/features/auth/AdminLoginPage';
+export { AdminDashboardPage } from '@/features/analytics/AdminDashboardPage';
+export { EmployeesPage } from '@/features/employees/EmployeesPage';
+export { EmployeeDetailsPage } from '@/features/employees/EmployeeDetailsPage';
+export { AdminAttendancePage } from '@/features/attendance/AdminAttendancePage';
+export { AttendanceReportsPage } from '@/features/attendance/AttendanceReportsPage';
+export { CreateTaskPage } from '@/features/tasks/CreateTaskPage';
+export { TaskManagementPage } from '@/features/tasks/TaskManagementPage';
+export { TaskBoardPage } from '@/features/tasks/TaskBoardPage';
+export { VerificationCenterPage } from '@/features/tasks/VerificationCenterPage';
+export { TaskAnalyticsPage } from '@/features/analytics/TaskAnalyticsPage';
+export { NotificationsPage as AdminNotificationsPage } from '@/features/notifications/NotificationsPage';
+export { AnnouncementsPage } from '@/features/announcements/AnnouncementsPage';
+export { CompanySettingsPage } from '@/features/settings/CompanySettingsPage';
+export { AuditLogsPage } from '@/features/settings/AuditLogsPage';
+export { MyProfilePage as AdminProfilePage } from '@/features/employees/MyProfilePage';
+export { MeetingsPage as AdminMeetingsPage } from '@/features/meetings/MeetingsPage';

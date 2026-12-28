@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { CheckCircle2, ExternalLink, FileText, RotateCcw, ShieldCheck, XCircle } from 'lucide-react';
+import { CheckCircle2, ExternalLink, FileText, Mail, RotateCcw, Send, ShieldCheck, XCircle } from 'lucide-react';
 import { tasksService } from '@/services/tasks.service';
-import type { ReviewDecision, TaskRecord, TaskSubmission } from '@/types/database.types';
+import { employeesService } from '@/services/employees.service';
+import { supabase } from '@/services/supabase';
+import type { Profile, ReviewDecision, TaskRecord, TaskSubmission } from '@/types/database.types';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
@@ -20,14 +22,26 @@ interface QueueItem {
 
 export function VerificationCenterPage() {
   const [queue, setQueue] = useState<QueueItem[]>([]);
+  const [employees, setEmployees] = useState<Profile[]>([]);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<QueueItem | null>(null);
   const [feedback, setFeedback] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  const [notifyOpen, setNotifyOpen] = useState(false);
+  const [notifyTarget, setNotifyTarget] = useState('ALL');
+  const [notifyTitle, setNotifyTitle] = useState('');
+  const [notifyMessage, setNotifyMessage] = useState('');
+  const [notifyAlsoEmail, setNotifyAlsoEmail] = useState(false);
+  const [sendingNotify, setSendingNotify] = useState(false);
+
   const load = useCallback(async () => {
     try {
-      const all = await tasksService.getTasksForAdmin();
+      const [all, emps] = await Promise.all([
+        tasksService.getTasksForAdmin(),
+        employeesService.getAllProfiles(),
+      ]);
+      setEmployees(emps.filter((e) => e.is_active));
       const pending = all.filter((t) => t.status === 'Submitted' || t.status === 'Under Review');
       const items = await Promise.all(
         pending.map(async (task) => {
@@ -87,13 +101,65 @@ export function VerificationCenterPage() {
     }
   };
 
+  const handleSendNotification = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!notifyTitle.trim() || !notifyMessage.trim()) {
+      toast.error('Title and message are required');
+      return;
+    }
+    setSendingNotify(true);
+    try {
+      const targets =
+        notifyTarget === 'ALL'
+          ? employees.filter((emp) => emp.role === 'employee')
+          : employees.filter((emp) => emp.id === notifyTarget);
+
+      if (targets.length === 0) {
+        toast.error('No matching employees found');
+        return;
+      }
+
+      for (const emp of targets) {
+        const { error } = await supabase.rpc('send_admin_notification', {
+          p_user_id: emp.id,
+          p_title: notifyTitle.trim(),
+          p_message: notifyMessage.trim(),
+          p_related_task_id: null,
+        });
+        if (error) throw error;
+      }
+
+      if (notifyAlsoEmail) {
+        const emails = targets.map((t) => t.email).join(',');
+        const mailto = `mailto:${encodeURIComponent(emails)}?subject=${encodeURIComponent(
+          notifyTitle.trim()
+        )}&body=${encodeURIComponent(notifyMessage.trim())}`;
+        window.open(mailto, '_blank');
+      }
+
+      toast.success(`Sent notification to ${targets.length} employee(s)`);
+      setNotifyOpen(false);
+      setNotifyTitle('');
+      setNotifyMessage('');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to send notification');
+    } finally {
+      setSendingNotify(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-[#172033]">Verification Center</h1>
-        <p className="text-sm text-[#64748B] mt-0.5">
-          Mandatory admin verification gate. No task becomes Verified without explicit approval.
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-[#4D2A00]">Verification Center</h1>
+          <p className="text-sm text-[#7A6A58] mt-0.5">
+            Verify submitted work and send realtime notifications or raise emails to employees.
+          </p>
+        </div>
+        <Button onClick={() => setNotifyOpen(true)} icon={<Send className="h-4 w-4" />}>
+          Notify / Raise Email
+        </Button>
       </div>
 
       {loading ? (
@@ -242,6 +308,71 @@ export function VerificationCenterPage() {
             </div>
           </div>
         )}
+      </Modal>
+
+      <Modal
+        open={notifyOpen}
+        onClose={() => setNotifyOpen(false)}
+        title="Notify & Raise Email to Employee"
+        subtitle="Delivers an instant in-app Supabase notification and optionally opens your email composer."
+      >
+        <form onSubmit={handleSendNotification} className="space-y-4">
+          <div>
+            <label className="block text-xs font-medium text-[#4D2A00] mb-1">Recipient</label>
+            <select
+              value={notifyTarget}
+              onChange={(e) => setNotifyTarget(e.target.value)}
+              className="w-full h-10 px-3 text-sm bg-white border border-[#E8DFD3] rounded-lg"
+            >
+              <option value="ALL">All Employees</option>
+              {employees
+                .filter((e) => e.role === 'employee')
+                .map((e) => (
+                  <option key={e.id} value={e.id}>
+                    {e.full_name} ({e.email})
+                  </option>
+                ))}
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-[#4D2A00] mb-1">Subject / Title *</label>
+            <input
+              type="text"
+              value={notifyTitle}
+              onChange={(e) => setNotifyTitle(e.target.value)}
+              placeholder="e.g., Please submit today's task update"
+              className="w-full h-10 px-3 text-sm bg-white border border-[#E8DFD3] rounded-lg"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-[#4D2A00] mb-1">Message *</label>
+            <textarea
+              rows={4}
+              value={notifyMessage}
+              onChange={(e) => setNotifyMessage(e.target.value)}
+              placeholder="Write your message for the employee..."
+              className="w-full p-3 text-sm bg-white border border-[#E8DFD3] rounded-lg"
+            />
+          </div>
+          <label className="flex items-center gap-2.5 text-xs text-[#4D2A00] cursor-pointer">
+            <input
+              type="checkbox"
+              checked={notifyAlsoEmail}
+              onChange={(e) => setNotifyAlsoEmail(e.target.checked)}
+              className="h-4 w-4 rounded border-[#E8DFD3]"
+            />
+            <Mail className="h-3.5 w-3.5 text-[#7A6A58]" />
+            <span>Also raise email in my mail client (mailto)</span>
+          </label>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button type="button" variant="outline" onClick={() => setNotifyOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" loading={sendingNotify} icon={<Send className="h-4 w-4" />}>
+              Send Now
+            </Button>
+          </div>
+        </form>
       </Modal>
     </div>
   );

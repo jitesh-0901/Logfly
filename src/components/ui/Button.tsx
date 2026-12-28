@@ -9,10 +9,10 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const variantClasses: Record<NonNullable<ButtonProps['variant']>, string> = {
-  primary: 'bg-[#2563EB] text-white hover:bg-[#1D4ED8] shadow-xs border border-transparent',
-  secondary: 'bg-[#F1F5F9] text-[#172033] hover:bg-[#E2E8F0] border border-transparent',
-  outline: 'bg-white text-[#172033] border border-[#E2E8F0] hover:bg-[#F8FAFC] hover:border-[#CBD5E1]',
-  ghost: 'bg-transparent text-[#64748B] hover:text-[#172033] hover:bg-[#F1F5F9] border border-transparent',
+  primary: 'bg-gradient-to-b from-[#5E3606] to-[#4D2A00] text-[#FDFBF7] hover:from-[#4D2A00] hover:to-[#331B00] shadow-xs border border-transparent',
+  secondary: 'bg-[#F5EFE6] text-[#4D2A00] hover:bg-[#EBE2D5] border border-transparent',
+  outline: 'bg-white text-[#4D2A00] border border-[#E8DFD3] hover:bg-[#FDFBF7] hover:border-[#D6C9B8]',
+  ghost: 'bg-transparent text-[#7A6A58] hover:text-[#4D2A00] hover:bg-[#F5EFE6] border border-transparent',
   danger: 'bg-[#EF4444] text-white hover:bg-[#DC2626] shadow-xs border border-transparent',
   success: 'bg-[#16A34A] text-white hover:bg-[#15803D] shadow-xs border border-transparent',
 };

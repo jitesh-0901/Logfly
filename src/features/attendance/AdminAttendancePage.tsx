@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { CalendarCheck, Check, X } from 'lucide-react';
 import { attendanceService } from '@/services/attendance.service';
-import type { AttendanceCorrectionRequest, AttendanceRecord } from '@/types/database.types';
+import { employeesService } from '@/services/employees.service';
+import type { AttendanceCorrectionRequest, AttendanceRecord, Profile } from '@/types/database.types';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
@@ -14,6 +15,8 @@ import { formatISTDate, formatISTDateTime, formatISTTime } from '@/utils/timezon
 
 export function AdminAttendancePage() {
   const [records, setRecords] = useState<AttendanceRecord[]>([]);
+  const [employees, setEmployees] = useState<Profile[]>([]);
+  const [employeeFilter, setEmployeeFilter] = useState<string>('ALL');
   const [corrections, setCorrections] = useState<AttendanceCorrectionRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [reviewingReq, setReviewingReq] = useState<AttendanceCorrectionRequest | null>(null);
@@ -22,12 +25,14 @@ export function AdminAttendancePage() {
 
   const load = useCallback(async () => {
     try {
-      const [att, reqs] = await Promise.all([
-        attendanceService.getAllAttendance({ limit: 60 }),
+      const [att, reqs, emps] = await Promise.all([
+        attendanceService.getAllAttendance({ limit: 120 }),
         attendanceService.getCorrectionRequests(),
+        employeesService.getAllProfiles(),
       ]);
       setRecords(att);
       setCorrections(reqs);
+      setEmployees(emps.filter((e) => e.is_active));
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Failed to load attendance');
     } finally {
@@ -56,12 +61,48 @@ export function AdminAttendancePage() {
   };
 
   const pendingCorrections = corrections.filter((c) => c.status === 'pending');
+  const filteredRecords = records.filter((r) => employeeFilter === 'ALL' || r.user_id === employeeFilter);
+  const totalNet = filteredRecords.reduce((s, r) => s + (r.net_seconds || 0), 0);
+  const totalBreak = filteredRecords.reduce((s, r) => s + (r.break_seconds || 0), 0);
+  const lateCount = filteredRecords.filter((r) => r.is_late).length;
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-[#172033]">Attendance Oversight</h1>
-        <p className="text-sm text-[#64748B] mt-0.5">Monitor live team attendance, breaks, and correction approvals.</p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-[#4D2A00]">Attendance Oversight</h1>
+          <p className="text-sm text-[#7A6A58] mt-0.5">Employee-wise attendance calculations, breaks, and correction approvals.</p>
+        </div>
+        <select
+          value={employeeFilter}
+          onChange={(e) => setEmployeeFilter(e.target.value)}
+          aria-label="Filter attendance by employee"
+          className="h-9.5 px-3 text-sm bg-white border border-[#E8DFD3] rounded-lg min-w-48"
+        >
+          <option value="ALL">All Employees</option>
+          {employees.map((e) => (
+            <option key={e.id} value={e.id}>{e.full_name}</option>
+          ))}
+        </select>
+      </div>
+
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <Card className="p-3.5">
+          <p className="text-[11px] text-[#7A6A58]">Records</p>
+          <p className="text-lg font-bold text-[#4D2A00] tabular-nums">{filteredRecords.length}</p>
+        </Card>
+        <Card className="p-3.5">
+          <p className="text-[11px] text-[#7A6A58]">Total Net Hours</p>
+          <p className="text-lg font-bold text-[#4D2A00] tabular-nums">{formatDurationHuman(totalNet)}</p>
+        </Card>
+        <Card className="p-3.5">
+          <p className="text-[11px] text-[#7A6A58]">Total Break Time</p>
+          <p className="text-lg font-bold text-[#D97706] tabular-nums">{formatDurationHuman(totalBreak)}</p>
+        </Card>
+        <Card className="p-3.5">
+          <p className="text-[11px] text-[#7A6A58]">Late Arrivals</p>
+          <p className="text-lg font-bold text-[#EF4444] tabular-nums">{lateCount}</p>
+        </Card>
       </div>
 
       {pendingCorrections.length > 0 && (
@@ -127,7 +168,7 @@ export function AdminAttendancePage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E2E8F0]">
-                {records.map((r) => (
+                {filteredRecords.map((r) => (
                   <tr key={r.id} className="hover:bg-[#F8FAFC]/60">
                     <td className="py-3 px-5 font-medium text-[#172033]">{r.profile?.full_name ?? '—'}</td>
                     <td className="py-3 px-4 text-xs tabular-nums">{formatISTDate(r.work_date)}</td>

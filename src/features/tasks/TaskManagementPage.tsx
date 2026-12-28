@@ -21,6 +21,7 @@ export function TaskManagementPage() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState(searchParams.get('q') ?? '');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
+  const [employeeFilter, setEmployeeFilter] = useState<string>('ALL');
   const [editing, setEditing] = useState<TaskRecord | null>(null);
   const [editTitle, setEditTitle] = useState('');
   const [editPriority, setEditPriority] = useState<TaskPriority>('Medium');
@@ -80,8 +81,13 @@ export function TaskManagementPage() {
       t.title.toLowerCase().includes(search.toLowerCase()) ||
       (t.assignment?.employee?.full_name ?? '').toLowerCase().includes(search.toLowerCase());
     const matchesStatus = statusFilter === 'ALL' || t.status === statusFilter;
-    return matchesSearch && matchesStatus;
+    const matchesEmployee = employeeFilter === 'ALL' || t.assignment?.employee_id === employeeFilter;
+    return matchesSearch && matchesStatus && matchesEmployee;
   });
+
+  const summaryTrackedSec = filtered.reduce((s, t) => s + (t.actual_seconds || 0), 0);
+  const summaryVerified = filtered.filter((t) => t.status === 'Verified').length;
+  const summaryPending = filtered.filter((t) => ['Submitted', 'Under Review'].includes(t.status)).length;
 
   const isOverdue = (t: TaskRecord) => {
     if (!t.deadline || ['Verified', 'Rejected'].includes(t.status)) return false;
@@ -124,9 +130,21 @@ export function TaskManagementPage() {
           />
         </div>
         <select
+          value={employeeFilter}
+          onChange={(e) => setEmployeeFilter(e.target.value)}
+          aria-label="Filter by employee"
+          className="h-9.5 px-3 text-sm bg-white border border-[#E8DFD3] rounded-lg"
+        >
+          <option value="ALL">All Employees</option>
+          {employees.map((emp) => (
+            <option key={emp.id} value={emp.id}>{emp.full_name}</option>
+          ))}
+        </select>
+        <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="h-9.5 px-3 text-sm bg-white border border-[#E2E8F0] rounded-lg"
+          aria-label="Filter by status"
+          className="h-9.5 px-3 text-sm bg-white border border-[#E8DFD3] rounded-lg"
         >
           <option value="ALL">All Statuses</option>
           {statuses.map((s) => (
@@ -134,6 +152,25 @@ export function TaskManagementPage() {
           ))}
         </select>
       </Card>
+
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <Card className="p-3.5">
+          <p className="text-[11px] text-[#7A6A58]">Filtered Tasks</p>
+          <p className="text-lg font-bold text-[#4D2A00] tabular-nums">{filtered.length}</p>
+        </Card>
+        <Card className="p-3.5">
+          <p className="text-[11px] text-[#7A6A58]">Total Tracked Time</p>
+          <p className="text-lg font-bold text-[#4D2A00] tabular-nums">{formatDurationHuman(summaryTrackedSec)}</p>
+        </Card>
+        <Card className="p-3.5">
+          <p className="text-[11px] text-[#7A6A58]">Verified</p>
+          <p className="text-lg font-bold text-[#16A34A] tabular-nums">{summaryVerified}</p>
+        </Card>
+        <Card className="p-3.5">
+          <p className="text-[11px] text-[#7A6A58]">Pending Review</p>
+          <p className="text-lg font-bold text-[#8B5CF6] tabular-nums">{summaryPending}</p>
+        </Card>
+      </div>
 
       {loading ? (
         <TableSkeleton rows={6} />

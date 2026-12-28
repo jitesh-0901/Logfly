@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useId, useState } from 'react';
 import { toast } from 'sonner';
 import { supabase, isSupabaseConfigured } from '@/services/supabase';
 import { notificationsService } from '@/services/notifications.service';
@@ -7,6 +7,7 @@ import type { NotificationRecord } from '@/types/database.types';
 export function useRealtimeNotifications(userId: string | undefined) {
   const [notifications, setNotifications] = useState<NotificationRecord[]>([]);
   const [loading, setLoading] = useState(true);
+  const instanceId = useId();
 
   const load = useCallback(async () => {
     if (!userId || !isSupabaseConfigured) {
@@ -31,8 +32,9 @@ export function useRealtimeNotifications(userId: string | undefined) {
   useEffect(() => {
     if (!userId || !isSupabaseConfigured) return;
 
+    const channelName = `notifications:${userId}:${instanceId}:${Math.random().toString(36).slice(2, 8)}`;
     const channel = supabase
-      .channel(`notifications:${userId}`)
+      .channel(channelName)
       .on(
         'postgres_changes',
         {
@@ -65,7 +67,7 @@ export function useRealtimeNotifications(userId: string | undefined) {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [userId]);
+  }, [userId, instanceId]);
 
   const unreadCount = notifications.filter((n) => !n.is_read).length;
 

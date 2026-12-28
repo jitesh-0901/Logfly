@@ -84,19 +84,19 @@ export function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] relative overflow-hidden flex items-center justify-center p-4 sm:p-6">
-      {/* Subtle Light Decorative Background */}
+    <div className="min-h-screen bg-[#FDFBF7] relative overflow-hidden flex items-center justify-center p-4 sm:p-6">
+      {/* Subtle Warm Cream Decorative Background */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 overflow-hidden"
       >
-        <div className="absolute -top-28 -left-28 h-96 w-96 rounded-full bg-[#2563EB]/8 blur-3xl" />
-        <div className="absolute top-1/3 -right-24 h-80 w-80 rounded-full bg-[#8B5CF6]/8 blur-3xl" />
-        <div className="absolute -bottom-24 left-1/3 h-72 w-72 rounded-full bg-[#14B8A6]/8 blur-3xl" />
+        <div className="absolute -top-28 -left-28 h-96 w-96 rounded-full bg-[#4D2A00]/6 blur-3xl" />
+        <div className="absolute top-1/3 -right-24 h-80 w-80 rounded-full bg-[#D6C9B8]/25 blur-3xl" />
+        <div className="absolute -bottom-24 left-1/3 h-72 w-72 rounded-full bg-[#F5EFE6]/70 blur-3xl" />
         <div
           className="absolute inset-0 opacity-[0.35]"
           style={{
-            backgroundImage: 'radial-gradient(#CBD5E1 1px, transparent 1px)',
+            backgroundImage: 'radial-gradient(#D6C9B8 1px, transparent 1px)',
             backgroundSize: '24px 24px',
           }}
         />
@@ -106,13 +106,13 @@ export function LoginPage() {
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-        className="relative z-10 w-full max-w-4xl grid grid-cols-1 lg:grid-cols-12 bg-white border border-[#E2E8F0] rounded-2xl shadow-[0_12px_40px_rgba(15,23,42,0.06)] overflow-hidden"
+        className="relative z-10 w-full max-w-4xl grid grid-cols-1 lg:grid-cols-12 bg-white border border-[#E8DFD3] rounded-2xl shadow-[0_12px_40px_rgba(77,42,0,0.06)] overflow-hidden"
       >
         {/* Left Brand Panel */}
-        <div className="lg:col-span-5 bg-[#F8FAFC] border-b lg:border-b-0 lg:border-r border-[#E2E8F0] p-8 flex flex-col justify-between">
+        <div className="lg:col-span-5 bg-[#F5EFE6]/60 border-b lg:border-b-0 lg:border-r border-[#E8DFD3] p-8 flex flex-col justify-between">
           <div>
             <BrandLogo size="lg" />
-            <p className="mt-4 text-xl font-semibold text-[#172033] leading-snug">
+            <p className="mt-4 text-xl font-semibold text-[#4D2A00] leading-snug">
               Work smarter. Track better. Grow together.
             </p>
             <p className="mt-2 text-xs text-[#64748B] leading-relaxed">
@@ -170,7 +170,7 @@ export function LoginPage() {
 
           <div className="flex items-center justify-between mb-6">
             <div>
-              <h1 className="text-xl font-bold text-[#172033]">
+              <h1 className="text-xl font-bold text-[#4D2A00]">
                 {mode === 'login' ? 'Sign in to your workspace' : 'Create your account'}
               </h1>
               <p className="text-xs text-[#64748B] mt-1">

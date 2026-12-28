@@ -1,0 +1,12 @@
+export { EmployeeLoginPage } from '@/features/auth/EmployeeLoginPage';
+export { EmployeeDashboardPage } from '@/features/analytics/EmployeeDashboardPage';
+export { MyAttendancePage } from '@/features/attendance/MyAttendancePage';
+export { AttendanceHistoryPage } from '@/features/attendance/AttendanceHistoryPage';
+export { MyTasksPage } from '@/features/tasks/MyTasksPage';
+export { TaskDetailsPage } from '@/features/tasks/TaskDetailsPage';
+export { TimeTrackerPage } from '@/features/tasks/TimeTrackerPage';
+export { SubmitWorkPage } from '@/features/tasks/SubmitWorkPage';
+export { SubmissionHistoryPage } from '@/features/tasks/SubmissionHistoryPage';
+export { NotificationsPage as EmployeeNotificationsPage } from '@/features/notifications/NotificationsPage';
+export { MyProfilePage } from '@/features/employees/MyProfilePage';
+export { MeetingsPage as EmployeeMeetingsPage } from '@/features/meetings/MeetingsPage';

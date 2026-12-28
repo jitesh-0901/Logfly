@@ -1,4 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" fill="none">
-  <rect width="36" height="36" rx="10" fill="#2563EB" />
-  <path d="M11 10H15.5V22.5H25V26.5H11V10Z" fill="#FFFFFF" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none">
+  <defs>
+    <linearGradient id="logflyGrad" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6B3E08" />
+      <stop offset="100%" stop-color="#4D2A00" />
+    </linearGradient>
+  </defs>
+  <rect width="40" height="40" rx="11" fill="url(#logflyGrad)" />
+  <!-- Stylized L-wing / flight mark -->
+  <path d="M12 10.5C12 9.67 12.67 9 13.5 9H16C16.83 9 17.5 9.67 17.5 10.5V23.5H27.5C28.33 23.5 29 24.17 29 25V27.5C29 28.33 28.33 29 27.5 29H13.5C12.67 29 12 28.33 12 27.5V10.5Z" fill="#FDFBF7" />
+  <path d="M21 15.5L28.5 10.5L25.5 18.5L21 15.5Z" fill="#E8DFD3" />
 </svg>

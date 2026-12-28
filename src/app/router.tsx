@@ -1,85 +1,100 @@
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { ProtectedRoute } from '@/app/ProtectedRoute';
-import { LoginPage } from '@/features/auth/LoginPage';
 import { AdminLayout } from '@/layouts/AdminLayout';
 import { EmployeeLayout } from '@/layouts/EmployeeLayout';
 import { useAuth } from '@/features/auth/AuthContext';
+import { AdminLoginPage } from '@/pages/admin';
+import { EmployeeLoginPage } from '@/pages/employee';
 
+// Lazy-loaded Admin Pages
 const AdminDashboardPage = lazy(() =>
-  import('@/features/analytics/AdminDashboardPage').then((m) => ({ default: m.AdminDashboardPage }))
+  import('@/pages/admin').then((m) => ({ default: m.AdminDashboardPage }))
 );
 const EmployeesPage = lazy(() =>
-  import('@/features/employees/EmployeesPage').then((m) => ({ default: m.EmployeesPage }))
+  import('@/pages/admin').then((m) => ({ default: m.EmployeesPage }))
 );
 const EmployeeDetailsPage = lazy(() =>
-  import('@/features/employees/EmployeeDetailsPage').then((m) => ({ default: m.EmployeeDetailsPage }))
+  import('@/pages/admin').then((m) => ({ default: m.EmployeeDetailsPage }))
 );
 const AdminAttendancePage = lazy(() =>
-  import('@/features/attendance/AdminAttendancePage').then((m) => ({ default: m.AdminAttendancePage }))
+  import('@/pages/admin').then((m) => ({ default: m.AdminAttendancePage }))
 );
 const AttendanceReportsPage = lazy(() =>
-  import('@/features/attendance/AttendanceReportsPage').then((m) => ({ default: m.AttendanceReportsPage }))
+  import('@/pages/admin').then((m) => ({ default: m.AttendanceReportsPage }))
 );
 const CreateTaskPage = lazy(() =>
-  import('@/features/tasks/CreateTaskPage').then((m) => ({ default: m.CreateTaskPage }))
+  import('@/pages/admin').then((m) => ({ default: m.CreateTaskPage }))
 );
 const TaskManagementPage = lazy(() =>
-  import('@/features/tasks/TaskManagementPage').then((m) => ({ default: m.TaskManagementPage }))
+  import('@/pages/admin').then((m) => ({ default: m.TaskManagementPage }))
 );
 const TaskBoardPage = lazy(() =>
-  import('@/features/tasks/TaskBoardPage').then((m) => ({ default: m.TaskBoardPage }))
+  import('@/pages/admin').then((m) => ({ default: m.TaskBoardPage }))
 );
 const VerificationCenterPage = lazy(() =>
-  import('@/features/tasks/VerificationCenterPage').then((m) => ({ default: m.VerificationCenterPage }))
+  import('@/pages/admin').then((m) => ({ default: m.VerificationCenterPage }))
 );
 const TaskAnalyticsPage = lazy(() =>
-  import('@/features/analytics/TaskAnalyticsPage').then((m) => ({ default: m.TaskAnalyticsPage }))
+  import('@/pages/admin').then((m) => ({ default: m.TaskAnalyticsPage }))
 );
-const NotificationsPage = lazy(() =>
-  import('@/features/notifications/NotificationsPage').then((m) => ({ default: m.NotificationsPage }))
+const AdminNotificationsPage = lazy(() =>
+  import('@/pages/admin').then((m) => ({ default: m.AdminNotificationsPage }))
 );
 const AnnouncementsPage = lazy(() =>
-  import('@/features/announcements/AnnouncementsPage').then((m) => ({ default: m.AnnouncementsPage }))
+  import('@/pages/admin').then((m) => ({ default: m.AnnouncementsPage }))
 );
 const CompanySettingsPage = lazy(() =>
-  import('@/features/settings/CompanySettingsPage').then((m) => ({ default: m.CompanySettingsPage }))
+  import('@/pages/admin').then((m) => ({ default: m.CompanySettingsPage }))
 );
 const AuditLogsPage = lazy(() =>
-  import('@/features/settings/AuditLogsPage').then((m) => ({ default: m.AuditLogsPage }))
+  import('@/pages/admin').then((m) => ({ default: m.AuditLogsPage }))
+);
+const AdminProfilePage = lazy(() =>
+  import('@/pages/admin').then((m) => ({ default: m.AdminProfilePage }))
+);
+const AdminMeetingsPage = lazy(() =>
+  import('@/pages/admin').then((m) => ({ default: m.AdminMeetingsPage }))
 );
 
+// Lazy-loaded Employee Pages
 const EmployeeDashboardPage = lazy(() =>
-  import('@/features/analytics/EmployeeDashboardPage').then((m) => ({ default: m.EmployeeDashboardPage }))
+  import('@/pages/employee').then((m) => ({ default: m.EmployeeDashboardPage }))
 );
 const MyAttendancePage = lazy(() =>
-  import('@/features/attendance/MyAttendancePage').then((m) => ({ default: m.MyAttendancePage }))
+  import('@/pages/employee').then((m) => ({ default: m.MyAttendancePage }))
 );
 const AttendanceHistoryPage = lazy(() =>
-  import('@/features/attendance/AttendanceHistoryPage').then((m) => ({ default: m.AttendanceHistoryPage }))
+  import('@/pages/employee').then((m) => ({ default: m.AttendanceHistoryPage }))
 );
 const MyTasksPage = lazy(() =>
-  import('@/features/tasks/MyTasksPage').then((m) => ({ default: m.MyTasksPage }))
+  import('@/pages/employee').then((m) => ({ default: m.MyTasksPage }))
 );
 const TaskDetailsPage = lazy(() =>
-  import('@/features/tasks/TaskDetailsPage').then((m) => ({ default: m.TaskDetailsPage }))
+  import('@/pages/employee').then((m) => ({ default: m.TaskDetailsPage }))
 );
 const TimeTrackerPage = lazy(() =>
-  import('@/features/tasks/TimeTrackerPage').then((m) => ({ default: m.TimeTrackerPage }))
+  import('@/pages/employee').then((m) => ({ default: m.TimeTrackerPage }))
 );
 const SubmitWorkPage = lazy(() =>
-  import('@/features/tasks/SubmitWorkPage').then((m) => ({ default: m.SubmitWorkPage }))
+  import('@/pages/employee').then((m) => ({ default: m.SubmitWorkPage }))
 );
 const SubmissionHistoryPage = lazy(() =>
-  import('@/features/tasks/SubmissionHistoryPage').then((m) => ({ default: m.SubmissionHistoryPage }))
+  import('@/pages/employee').then((m) => ({ default: m.SubmissionHistoryPage }))
+);
+const EmployeeNotificationsPage = lazy(() =>
+  import('@/pages/employee').then((m) => ({ default: m.EmployeeNotificationsPage }))
 );
 const MyProfilePage = lazy(() =>
-  import('@/features/employees/MyProfilePage').then((m) => ({ default: m.MyProfilePage }))
+  import('@/pages/employee').then((m) => ({ default: m.MyProfilePage }))
+);
+const EmployeeMeetingsPage = lazy(() =>
+  import('@/pages/employee').then((m) => ({ default: m.EmployeeMeetingsPage }))
 );
 
 function PageFallback() {
   return (
-    <div className="py-12 flex items-center justify-center text-xs text-[#64748B]">
+    <div className="py-12 flex items-center justify-center text-xs text-[#7A6A58]">
       Loading view...
     </div>
   );
@@ -98,9 +113,12 @@ export function AppRouter() {
       <Suspense fallback={<PageFallback />}>
         <Routes>
           <Route path="/" element={<RootRedirect />} />
-          <Route path="/login" element={<LoginPage />} />
 
-          {/* Admin Routes */}
+          {/* Separate Login Pages */}
+          <Route path="/login" element={<EmployeeLoginPage />} />
+          <Route path="/admin/login" element={<AdminLoginPage />} />
+
+          {/* Admin Portal */}
           <Route element={<ProtectedRoute allowedRole="admin" />}>
             <Route path="/admin" element={<AdminLayout />}>
               <Route index element={<AdminDashboardPage />} />
@@ -112,15 +130,17 @@ export function AppRouter() {
               <Route path="tasks" element={<TaskManagementPage />} />
               <Route path="tasks/board" element={<TaskBoardPage />} />
               <Route path="verification" element={<VerificationCenterPage />} />
+              <Route path="meetings" element={<AdminMeetingsPage />} />
               <Route path="analytics" element={<TaskAnalyticsPage />} />
-              <Route path="notifications" element={<NotificationsPage />} />
+              <Route path="notifications" element={<AdminNotificationsPage />} />
               <Route path="announcements" element={<AnnouncementsPage />} />
               <Route path="settings" element={<CompanySettingsPage />} />
               <Route path="audit-logs" element={<AuditLogsPage />} />
+              <Route path="profile" element={<AdminProfilePage />} />
             </Route>
           </Route>
 
-          {/* Employee Routes */}
+          {/* Employee Portal */}
           <Route element={<ProtectedRoute allowedRole="employee" />}>
             <Route path="/employee" element={<EmployeeLayout />}>
               <Route index element={<EmployeeDashboardPage />} />
@@ -128,10 +148,11 @@ export function AppRouter() {
               <Route path="attendance/history" element={<AttendanceHistoryPage />} />
               <Route path="tasks" element={<MyTasksPage />} />
               <Route path="tasks/:id" element={<TaskDetailsPage />} />
+              <Route path="meetings" element={<EmployeeMeetingsPage />} />
               <Route path="time-tracker" element={<TimeTrackerPage />} />
               <Route path="submit" element={<SubmitWorkPage />} />
               <Route path="submissions" element={<SubmissionHistoryPage />} />
-              <Route path="notifications" element={<NotificationsPage />} />
+              <Route path="notifications" element={<EmployeeNotificationsPage />} />
               <Route path="profile" element={<MyProfilePage />} />
             </Route>
           </Route>

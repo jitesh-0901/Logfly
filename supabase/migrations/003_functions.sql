@@ -41,6 +41,35 @@ BEGIN
 END;
 $$;
 
+REVOKE EXECUTE ON FUNCTION public.create_notification(UUID, TEXT, TEXT, TEXT, UUID) FROM PUBLIC, authenticated;
+
+-- Admin-only RPC to send a notification to an employee from Verification Center
+CREATE OR REPLACE FUNCTION public.send_admin_notification(
+  p_user_id UUID,
+  p_title TEXT,
+  p_message TEXT,
+  p_related_task_id UUID DEFAULT NULL
+)
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  IF NOT public.is_admin() THEN
+    RAISE EXCEPTION 'Forbidden: only admins can send notifications';
+  END IF;
+
+  PERFORM public.create_notification(
+    p_user_id,
+    'announcement',
+    trim(p_title),
+    trim(p_message),
+    p_related_task_id
+  );
+END;
+$$;
+
 -- ============================================================================
 -- 1. CHECK IN
 -- ============================================================================
@@ -71,12 +100,10 @@ BEGIN
     RAISE EXCEPTION 'You are already checked in';
   END IF;
 
-  IF EXISTS (SELECT 1 FROM public.attendance WHERE user_id = v_uid AND work_date = v_work_date) THEN
-    RAISE EXCEPTION 'Attendance for today (%) has already been recorded', v_work_date;
-  END IF;
-
   SELECT * INTO v_settings FROM public.company_settings LIMIT 1;
-  IF v_settings.id IS NOT NULL THEN
+  IF v_settings.id IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM public.attendance WHERE user_id = v_uid AND work_date = v_work_date
+  ) THEN
     v_is_late := v_local_time > (v_settings.work_start_time + make_interval(mins => v_settings.late_threshold_minutes));
   END IF;
 

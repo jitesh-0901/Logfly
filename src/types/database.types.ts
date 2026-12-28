@@ -223,3 +223,17 @@ export interface ActivityLog {
   created_at: string;
   actor?: Profile;
 }
+
+export interface MeetingRecord {
+  id: string;
+  title: string;
+  meet_url: string;
+  scheduled_at: string;
+  duration_minutes: number;
+  agenda: string;
+  assigned_to: string | null;
+  created_by: string;
+  created_at: string;
+  assignee?: Profile | null;
+  creator?: Profile | null;
+}

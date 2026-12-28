@@ -21,3 +21,21 @@ export const supabase = createClient(
     },
   }
 );
+
+/**
+ * Non-persisting client used by Admins to register new Employee accounts
+ * without replacing the Admin's active browser session.
+ */
+export function createEphemeralSupabaseClient() {
+  return createClient(
+    supabaseUrl || 'https://placeholder.supabase.co',
+    supabaseAnonKey || 'placeholder-anon-key',
+    {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+        detectSessionInUrl: false,
+      },
+    }
+  );
+}

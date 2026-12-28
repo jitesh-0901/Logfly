@@ -3,12 +3,9 @@ import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   Bell,
-  ChevronLeft,
-  ChevronRight,
   LogOut,
   Menu,
   Search,
-  User as UserIcon,
   X,
 } from 'lucide-react';
 import { useAuth } from '@/features/auth/AuthContext';
@@ -38,7 +35,6 @@ export function AppShell({ navItems, roleLabel, notificationsPath, profilePath }
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
-  const [profileOpen, setProfileOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
   const { notifications, unreadCount, markRead, markAllRead } = useRealtimeNotifications(profile?.id);
@@ -57,24 +53,26 @@ export function AppShell({ navItems, roleLabel, notificationsPath, profilePath }
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-[#172033] flex">
+    <div className="min-h-screen bg-[#FDFBF7] text-[#4D2A00] flex">
       {/* Desktop / Tablet Sidebar */}
       <aside
-        className={`hidden lg:flex flex-col bg-white border-r border-[#E2E8F0] transition-all duration-200 shrink-0 sticky top-0 h-screen ${
+        className={`hidden lg:flex flex-col bg-gradient-to-b from-[#5E3606] via-[#4D2A00] to-[#331B00] text-[#FDFBF7] border-r border-[#331B00] shadow-[inset_-1px_0_0_rgba(253,251,247,0.06)] transition-all duration-200 shrink-0 sticky top-0 h-screen ${
           collapsed ? 'w-[76px]' : 'w-[256px]'
         }`}
       >
-        <div className="h-16 px-4 border-b border-[#E2E8F0] flex items-center justify-between gap-2">
-          <Link to={profile?.role === 'admin' ? '/admin' : '/employee'} className="flex items-center gap-2.5 min-w-0">
-            <BrandLogo collapsed={collapsed} size="md" />
-          </Link>
+        <div className={`h-16 px-4 border-b border-[#663B08] flex items-center ${collapsed ? 'justify-center' : 'justify-between'} gap-2`}>
+          {!collapsed && (
+            <Link to={profile?.role === 'admin' ? '/admin' : '/employee'} className="flex items-center gap-2.5 min-w-0">
+              <BrandLogo size="md" inverted />
+            </Link>
+          )}
           <button
             type="button"
             onClick={() => setCollapsed((c) => !c)}
             aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            className="p-1.5 rounded-lg text-[#64748B] hover:text-[#172033] hover:bg-[#F1F5F9] transition-colors cursor-pointer"
+            className="h-9 w-9 inline-flex items-center justify-center rounded-lg border border-[#FDFBF7]/20 bg-[#FDFBF7]/10 text-[#FDFBF7] hover:bg-[#FDFBF7]/20 active:scale-[0.97] transition-all cursor-pointer shrink-0"
           >
-            {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
+            <Menu className="h-4.5 w-4.5" />
           </button>
         </div>
 
@@ -86,15 +84,15 @@ export function AppShell({ navItems, roleLabel, notificationsPath, profilePath }
                 key={item.to}
                 to={item.to}
                 title={collapsed ? item.label : undefined}
-                className={`relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-medium transition-colors ${
-                  active ? 'text-[#2563EB]' : 'text-[#64748B] hover:text-[#172033] hover:bg-[#F8FAFC]'
+                className={`relative flex items-center ${collapsed ? 'justify-center' : ''} gap-3 px-3 py-2.5 rounded-xl text-[13px] font-medium transition-colors ${
+                  active ? 'text-[#4D2A00] font-semibold' : 'text-[#E8DFD3]/85 hover:text-[#FDFBF7] hover:bg-[#5E3505]'
                 }`}
               >
                 {active && (
                   <motion.div
                     layoutId="sidebar-active-pill"
                     transition={{ type: 'spring', stiffness: 380, damping: 32 }}
-                    className="absolute inset-0 bg-[#EFF6FF] border border-[#BFDBFE]/60 rounded-xl"
+                    className="absolute inset-0 bg-[#FDFBF7] rounded-xl shadow-xs"
                   />
                 )}
                 <span className="relative z-10 shrink-0">{item.icon}</span>
@@ -104,11 +102,37 @@ export function AppShell({ navItems, roleLabel, notificationsPath, profilePath }
           })}
         </nav>
 
-        <div className="p-3 border-t border-[#E2E8F0]">
+        <div className="p-3 border-t border-[#663B08] space-y-1.5">
+          {profilePath && (
+            <Link
+              to={profilePath}
+              title={collapsed ? profile?.full_name : undefined}
+              className={`flex items-center ${collapsed ? 'justify-center' : ''} gap-3 px-2.5 py-2 rounded-xl hover:bg-[#5E3505] transition-colors`}
+            >
+              {profile?.avatar_url ? (
+                <img
+                  src={profile.avatar_url}
+                  alt={profile.full_name}
+                  className="h-8 w-8 rounded-full object-cover border border-[#FDFBF7]/30 shrink-0"
+                />
+              ) : (
+                <div className="h-8 w-8 rounded-full bg-[#FDFBF7] text-[#4D2A00] font-bold text-xs flex items-center justify-center shrink-0">
+                  {getInitials(profile?.full_name)}
+                </div>
+              )}
+              {!collapsed && (
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-[#FDFBF7] truncate">{profile?.full_name}</p>
+                  <p className="text-[11px] text-[#E8DFD3]/75 truncate">{profile?.job_title}</p>
+                </div>
+              )}
+            </Link>
+          )}
           <button
             type="button"
             onClick={signOut}
-            className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-medium text-[#64748B] hover:text-[#EF4444] hover:bg-[#FEF2F2] transition-colors cursor-pointer"
+            title={collapsed ? 'Sign Out' : undefined}
+            className={`w-full flex items-center ${collapsed ? 'justify-center' : ''} gap-3 px-3 py-2 rounded-xl text-[13px] font-medium text-[#E8DFD3]/85 hover:text-[#FDFBF7] hover:bg-[#5E3505] transition-colors cursor-pointer`}
           >
             <LogOut className="h-4 w-4 shrink-0" />
             {!collapsed && <span>Sign Out</span>}
@@ -132,18 +156,18 @@ export function AppShell({ navItems, roleLabel, notificationsPath, profilePath }
               animate={{ x: 0 }}
               exit={{ x: '-100%' }}
               transition={{ type: 'spring', stiffness: 360, damping: 34 }}
-              className="relative z-10 w-72 bg-white border-r border-[#E2E8F0] h-full flex flex-col"
+              className="relative z-10 w-72 bg-gradient-to-b from-[#5E3606] via-[#4D2A00] to-[#331B00] text-[#FDFBF7] border-r border-[#331B00] h-full flex flex-col"
             >
-              <div className="h-16 px-4 border-b border-[#E2E8F0] flex items-center justify-between">
+              <div className="h-16 px-4 border-b border-[#663B08] flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <BrandLogo size="sm" />
-                  <span className="text-[11px] text-[#64748B]">· {roleLabel}</span>
+                  <BrandLogo size="sm" inverted />
+                  <span className="text-[11px] text-[#E8DFD3]/80">· {roleLabel}</span>
                 </div>
                 <button
                   type="button"
                   onClick={() => setMobileOpen(false)}
                   aria-label="Close navigation"
-                  className="p-1.5 rounded-lg text-[#64748B] hover:bg-[#F1F5F9]"
+                  className="p-1.5 rounded-lg text-[#E8DFD3] hover:bg-[#5E3505] cursor-pointer"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -158,8 +182,8 @@ export function AppShell({ navItems, roleLabel, notificationsPath, profilePath }
                       onClick={() => setMobileOpen(false)}
                       className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
                         active
-                          ? 'bg-[#EFF6FF] text-[#2563EB] border border-[#BFDBFE]/60'
-                          : 'text-[#64748B] hover:text-[#172033] hover:bg-[#F8FAFC]'
+                          ? 'bg-[#FDFBF7] text-[#4D2A00] font-semibold shadow-xs'
+                          : 'text-[#E8DFD3]/85 hover:text-[#FDFBF7] hover:bg-[#5E3505]'
                       }`}
                     >
                       {item.icon}
@@ -168,11 +192,34 @@ export function AppShell({ navItems, roleLabel, notificationsPath, profilePath }
                   );
                 })}
               </nav>
-              <div className="p-3 border-t border-[#E2E8F0]">
+              <div className="p-3 border-t border-[#663B08] space-y-1.5">
+                {profilePath && (
+                  <Link
+                    to={profilePath}
+                    onClick={() => setMobileOpen(false)}
+                    className="flex items-center gap-3 px-2.5 py-2 rounded-xl hover:bg-[#5E3505] transition-colors"
+                  >
+                    {profile?.avatar_url ? (
+                      <img
+                        src={profile.avatar_url}
+                        alt={profile.full_name}
+                        className="h-8 w-8 rounded-full object-cover border border-[#FDFBF7]/30 shrink-0"
+                      />
+                    ) : (
+                      <div className="h-8 w-8 rounded-full bg-[#FDFBF7] text-[#4D2A00] font-bold text-xs flex items-center justify-center shrink-0">
+                        {getInitials(profile?.full_name)}
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold text-[#FDFBF7] truncate">{profile?.full_name}</p>
+                      <p className="text-[11px] text-[#E8DFD3]/75 truncate">{profile?.job_title}</p>
+                    </div>
+                  </Link>
+                )}
                 <button
                   type="button"
                   onClick={signOut}
-                  className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-[#EF4444] hover:bg-[#FEF2F2]"
+                  className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-[#E8DFD3]/90 hover:text-[#FDFBF7] hover:bg-[#5E3505] cursor-pointer"
                 >
                   <LogOut className="h-4 w-4" />
                   <span>Sign Out</span>
@@ -186,15 +233,15 @@ export function AppShell({ navItems, roleLabel, notificationsPath, profilePath }
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Topbar */}
-        <header className="h-16 bg-white/90 backdrop-blur-sm border-b border-[#E2E8F0] px-4 sm:px-6 flex items-center justify-between gap-4 sticky top-0 z-30">
+        <header className="h-16 bg-white/90 backdrop-blur-sm border-b border-[#E8DFD3] px-4 sm:px-6 flex items-center justify-between gap-4 sticky top-0 z-30">
           <div className="flex items-center gap-3 min-w-0 flex-1">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              aria-label="Open menu"
-              className="lg:hidden p-2 rounded-lg text-[#64748B] hover:text-[#172033] hover:bg-[#F1F5F9]"
+              aria-label="Open navigation menu"
+              className="lg:hidden h-9 w-9 inline-flex items-center justify-center rounded-lg border border-[#E8DFD3] bg-[#FDFBF7] text-[#4D2A00] hover:bg-[#F5EFE6] active:scale-[0.97] transition-all cursor-pointer shrink-0"
             >
-              <Menu className="h-5 w-5" />
+              <Menu className="h-4.5 w-4.5" />
             </button>
 
             <form onSubmit={handleSearchSubmit} className="hidden sm:flex items-center relative max-w-sm w-full">
@@ -218,12 +265,9 @@ export function AppShell({ navItems, roleLabel, notificationsPath, profilePath }
             <div className="relative">
               <button
                 type="button"
-                onClick={() => {
-                  setNotifOpen((o) => !o);
-                  setProfileOpen(false);
-                }}
+                onClick={() => setNotifOpen((o) => !o)}
                 aria-label="Notifications"
-                className="relative p-2 rounded-xl text-[#64748B] hover:text-[#172033] hover:bg-[#F1F5F9] transition-colors cursor-pointer"
+                className="relative p-2 rounded-xl text-[#7A6A58] hover:text-[#4D2A00] hover:bg-[#F5EFE6] transition-colors cursor-pointer"
               >
                 <Bell className="h-5 w-5" />
                 {unreadCount > 0 && (
@@ -294,61 +338,6 @@ export function AppShell({ navItems, roleLabel, notificationsPath, profilePath }
                     >
                       View all notifications
                     </Link>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-
-            {/* Profile Dropdown */}
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => {
-                  setProfileOpen((o) => !o);
-                  setNotifOpen(false);
-                }}
-                className="flex items-center gap-2.5 p-1.5 pr-2.5 rounded-xl hover:bg-[#F1F5F9] transition-colors cursor-pointer"
-              >
-                <div className="h-8 w-8 rounded-full bg-[#2563EB]/10 text-[#2563EB] font-semibold text-xs flex items-center justify-center">
-                  {getInitials(profile?.full_name)}
-                </div>
-                <div className="hidden md:block text-left">
-                  <p className="text-xs font-semibold text-[#172033] leading-tight">{profile?.full_name}</p>
-                  <p className="text-[11px] text-[#64748B] leading-tight">{profile?.job_title}</p>
-                </div>
-              </button>
-
-              <AnimatePresence>
-                {profileOpen && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 6, scale: 0.97 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: 6, scale: 0.97 }}
-                    transition={{ duration: 0.15 }}
-                    className="absolute right-0 mt-2 w-56 bg-white border border-[#E2E8F0] rounded-xl shadow-lg overflow-hidden z-40"
-                  >
-                    <div className="px-4 py-3 border-b border-[#E2E8F0]">
-                      <p className="text-xs font-semibold text-[#172033] truncate">{profile?.full_name}</p>
-                      <p className="text-[11px] text-[#64748B] truncate">{profile?.email}</p>
-                    </div>
-                    {profilePath && (
-                      <Link
-                        to={profilePath}
-                        onClick={() => setProfileOpen(false)}
-                        className="flex items-center gap-2 px-4 py-2.5 text-xs font-medium text-[#172033] hover:bg-[#F8FAFC]"
-                      >
-                        <UserIcon className="h-3.5 w-3.5 text-[#64748B]" />
-                        My Profile
-                      </Link>
-                    )}
-                    <button
-                      type="button"
-                      onClick={signOut}
-                      className="w-full flex items-center gap-2 px-4 py-2.5 text-xs font-medium text-[#EF4444] hover:bg-[#FEF2F2] cursor-pointer"
-                    >
-                      <LogOut className="h-3.5 w-3.5" />
-                      Sign Out
-                    </button>
                   </motion.div>
                 )}
               </AnimatePresence>

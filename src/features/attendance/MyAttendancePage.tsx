@@ -8,7 +8,7 @@ import { Card, CardHeader } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { AttendanceStatusBadge } from '@/components/shared/StatusBadge';
 import { formatDurationHuman } from '@/utils/formatters';
-import { formatISTDate, formatISTTime } from '@/utils/timezone';
+import { formatISTDate, formatISTTime, getISTTodayDateString } from '@/utils/timezone';
 
 export function MyAttendancePage() {
   const { user } = useAuth();
@@ -29,7 +29,9 @@ export function MyAttendancePage() {
     load();
   }, [load]);
 
-  const todayBreaks = openAttendance?.breaks ?? recent[0]?.breaks ?? [];
+  const today = getISTTodayDateString();
+  const todayRecord = openAttendance ?? (recent[0]?.work_date === today ? recent[0] : null);
+  const todayBreaks = todayRecord?.breaks ?? [];
 
   return (
     <div className="space-y-6">

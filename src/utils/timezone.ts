@@ -27,6 +27,10 @@ export function getISTTodayDateString(): string {
   return formatInTimeZone(new Date(), COMPANY_TIMEZONE, 'yyyy-MM-dd');
 }
 
+export function getISTMonthStartDateString(): string {
+  return formatInTimeZone(new Date(), COMPANY_TIMEZONE, 'yyyy-MM-01');
+}
+
 export function toISTDatetimeLocalValue(isoOrDate: string | Date | null | undefined): string {
   if (!isoOrDate) return '';
   const date = typeof isoOrDate === 'string' ? new Date(isoOrDate) : isoOrDate;
