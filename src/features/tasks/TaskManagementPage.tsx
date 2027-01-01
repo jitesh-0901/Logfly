@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { AlertCircle, ClipboardList, Edit3, Plus, Search } from 'lucide-react';
+import { AlertCircle, ClipboardList, Edit3, Plus, Search, Trash2 } from 'lucide-react';
 import { tasksService } from '@/services/tasks.service';
 import { employeesService } from '@/services/employees.service';
 import type { Profile, TaskPriority, TaskRecord, TaskStatus } from '@/types/database.types';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
+import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { TableSkeleton } from '@/components/ui/Skeleton';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { PriorityBadge, TaskStatusBadge } from '@/components/shared/StatusBadge';
@@ -27,6 +28,8 @@ export function TaskManagementPage() {
   const [editDeadline, setEditDeadline] = useState('');
   const [editAssignee, setEditAssignee] = useState('');
   const [saving, setSaving] = useState(false);
+  const [deletingTask, setDeletingTask] = useState<TaskRecord | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -72,6 +75,22 @@ export function TaskManagementPage() {
       toast.error(err instanceof Error ? err.message : 'Failed to update task');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleDeleteTask = async () => {
+    if (!deletingTask) return;
+    setDeleting(true);
+    try {
+      await tasksService.deleteTask(deletingTask.id);
+      toast.success('Task deleted');
+      setDeletingTask(null);
+      setEditing(null);
+      await load();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to delete task');
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -218,9 +237,18 @@ export function TaskManagementPage() {
                     <td className="py-3.5 px-4"><TaskStatusBadge status={t.status} /></td>
                     <td className="py-3.5 px-4 text-xs text-[#64748B] tabular-nums">{formatISTDateTime(t.deadline)}</td>
                     <td className="py-3.5 px-5 text-right">
-                      <Button size="sm" variant="ghost" onClick={() => openEdit(t)} icon={<Edit3 className="h-3.5 w-3.5" />}>
-                        Edit
-                      </Button>
+                      <div className="inline-flex items-center gap-1">
+                        <Button size="sm" variant="ghost" onClick={() => openEdit(t)} icon={<Edit3 className="h-3.5 w-3.5" />}>
+                          Edit
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => setDeletingTask(t)}
+                          aria-label={`Delete ${t.title}`}
+                          icon={<Trash2 className="h-3.5 w-3.5 text-[#EF4444]" />}
+                        />
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -277,12 +305,35 @@ export function TaskManagementPage() {
               className="w-full h-10 px-3 text-sm border border-[#E2E8F0] rounded-lg"
             />
           </div>
-          <div className="flex justify-end gap-2">
-            <Button type="button" variant="outline" onClick={() => setEditing(null)}>Cancel</Button>
-            <Button type="submit" loading={saving}>Save Changes</Button>
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+            {editing && (
+              <Button
+                type="button"
+                variant="danger"
+                onClick={() => setDeletingTask(editing)}
+                icon={<Trash2 className="h-4 w-4" />}
+              >
+                Delete Task
+              </Button>
+            )}
+            <div className="flex items-center gap-2 ml-auto">
+              <Button type="button" variant="outline" onClick={() => setEditing(null)}>Cancel</Button>
+              <Button type="submit" loading={saving}>Save Changes</Button>
+            </div>
           </div>
         </form>
       </Modal>
+
+      <ConfirmDialog
+        open={Boolean(deletingTask)}
+        onClose={() => setDeletingTask(null)}
+        onConfirm={handleDeleteTask}
+        title="Delete Task"
+        description={`Are you sure you want to delete "${deletingTask?.title ?? 'this task'}"? This will permanently remove the task and notify the assigned employee.`}
+        confirmLabel="Delete Task"
+        variant="danger"
+        loading={deleting}
+      />
     </div>
   );
 }

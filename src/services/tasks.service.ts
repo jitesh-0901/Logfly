@@ -204,6 +204,32 @@ export const tasksService = {
     if (error) throw error;
   },
 
+  async deleteTask(taskId: string): Promise<void> {
+    const { data: task } = await supabase
+      .from('tasks')
+      .select('title')
+      .eq('id', taskId)
+      .maybeSingle();
+
+    const { data: assignment } = await supabase
+      .from('task_assignments')
+      .select('employee_id')
+      .eq('task_id', taskId)
+      .eq('is_active', true)
+      .maybeSingle();
+
+    const { error } = await supabase.from('tasks').delete().eq('id', taskId);
+    if (error) throw error;
+
+    if (assignment?.employee_id && task?.title) {
+      await notificationsService.notifyUserSafe(
+        assignment.employee_id,
+        'Task Removed',
+        `Admin removed the task "${task.title}".`
+      );
+    }
+  },
+
   async acceptTask(taskId: string): Promise<TaskRecord> {
     const { data, error } = await supabase.rpc('accept_task', { p_task_id: taskId });
     if (error) throw error;
