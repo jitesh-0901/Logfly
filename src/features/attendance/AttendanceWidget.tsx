@@ -176,9 +176,9 @@ export function AttendanceWidget({ onStateChange }: { onStateChange?: () => void
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5 w-full sm:w-auto shrink-0">
             {!attendance && (
-              <Button size="lg" onClick={handleCheckIn} loading={acting} icon={<LogIn className="h-4 w-4" />}>
+              <Button size="lg" className="w-full sm:w-auto" onClick={handleCheckIn} loading={acting} icon={<LogIn className="h-4 w-4" />}>
                 Check In
               </Button>
             )}
@@ -189,7 +189,7 @@ export function AttendanceWidget({ onStateChange }: { onStateChange?: () => void
                   value={breakType}
                   onChange={(e) => setBreakType(e.target.value as BreakType)}
                   aria-label="Break type"
-                  className="h-9.5 px-3 text-xs font-medium bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg text-[#172033]"
+                  className="h-11 sm:h-9.5 px-3 text-xs font-medium bg-[#F8FAFC] border border-[#E8DFD3] rounded-lg text-[#4D2A00]"
                 >
                   <option value="short">Short Break</option>
                   <option value="lunch">Lunch Break</option>
@@ -197,6 +197,7 @@ export function AttendanceWidget({ onStateChange }: { onStateChange?: () => void
                 </select>
                 <Button
                   variant="outline"
+                  className="w-full sm:w-auto min-h-[44px] sm:min-h-0"
                   onClick={handleStartBreak}
                   loading={acting}
                   icon={<Coffee className="h-4 w-4 text-[#F59E0B]" />}
@@ -205,6 +206,7 @@ export function AttendanceWidget({ onStateChange }: { onStateChange?: () => void
                 </Button>
                 <Button
                   variant="danger"
+                  className="w-full sm:w-auto min-h-[44px] sm:min-h-0"
                   onClick={() => setConfirmCheckout(true)}
                   disabled={acting}
                   icon={<LogOut className="h-4 w-4" />}
@@ -218,6 +220,7 @@ export function AttendanceWidget({ onStateChange }: { onStateChange?: () => void
               <Button
                 variant="success"
                 size="lg"
+                className="w-full sm:w-auto"
                 onClick={handleEndBreak}
                 loading={acting}
                 icon={<Play className="h-4 w-4" />}

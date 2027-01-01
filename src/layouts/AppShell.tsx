@@ -3,9 +3,14 @@ import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   Bell,
+  CalendarCheck,
+  CheckSquare,
+  ClipboardList,
+  LayoutDashboard,
   LogOut,
   Menu,
   Search,
+  Video,
   X,
 } from 'lucide-react';
 import { useAuth } from '@/features/auth/AuthContext';
@@ -346,9 +351,52 @@ export function AppShell({ navItems, roleLabel, notificationsPath, profilePath }
         </header>
 
         {/* Page Content */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto">
+        <main className="flex-1 p-4 pb-24 sm:p-6 sm:pb-24 lg:p-8 lg:pb-8 max-w-[1440px] w-full mx-auto">
           <Outlet />
         </main>
+
+        {/* Thumb-Friendly Mobile Bottom Navigation Bar */}
+        <nav
+          aria-label="Mobile quick navigation"
+          className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-[#E8DFD3] px-2 py-1.5 flex items-center justify-around shadow-[0_-4px_20px_rgba(77,42,0,0.06)]"
+        >
+          {(profile?.role === 'admin'
+            ? [
+                { label: 'Home', to: '/admin', icon: <LayoutDashboard className="h-4.5 w-4.5" />, end: true },
+                { label: 'Attendance', to: '/admin/attendance', icon: <CalendarCheck className="h-4.5 w-4.5" />, end: true },
+                { label: 'Tasks', to: '/admin/tasks', icon: <ClipboardList className="h-4.5 w-4.5" />, end: true },
+                { label: 'Verify', to: '/admin/verification', icon: <CheckSquare className="h-4.5 w-4.5" />, end: false },
+              ]
+            : [
+                { label: 'Home', to: '/employee', icon: <LayoutDashboard className="h-4.5 w-4.5" />, end: true },
+                { label: 'Attendance', to: '/employee/attendance', icon: <CalendarCheck className="h-4.5 w-4.5" />, end: true },
+                { label: 'Tasks', to: '/employee/tasks', icon: <ClipboardList className="h-4.5 w-4.5" />, end: false },
+                { label: 'Meetings', to: '/employee/meetings', icon: <Video className="h-4.5 w-4.5" />, end: false },
+              ]
+          ).map((tab) => {
+            const active = isActiveRoute(tab);
+            return (
+              <Link
+                key={tab.to}
+                to={tab.to}
+                className={`flex flex-col items-center justify-center gap-0.5 px-3 py-1.5 rounded-xl min-w-[60px] text-[10px] font-medium transition-colors ${
+                  active ? 'text-[#4D2A00] bg-[#F5EFE6] font-semibold' : 'text-[#7A6A58]'
+                }`}
+              >
+                {tab.icon}
+                <span>{tab.label}</span>
+              </Link>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => setMobileOpen(true)}
+            className="flex flex-col items-center justify-center gap-0.5 px-3 py-1.5 rounded-xl min-w-[60px] text-[10px] font-medium text-[#7A6A58] cursor-pointer"
+          >
+            <Menu className="h-4.5 w-4.5" />
+            <span>More</span>
+          </button>
+        </nav>
       </div>
     </div>
   );
