@@ -103,3 +103,71 @@ export function computeAttendancePeriodSummary(
 
   return result;
 }
+
+export interface EmployeePayrollSummaryRow {
+  userId: string;
+  fullName: string;
+  email: string;
+  department: string;
+  presentDays: number;
+  sessionsCount: number;
+  lateDays: number;
+  halfDays: number;
+  totalBreakSeconds: number;
+  totalNetSeconds: number;
+  avgHoursPerDay: number;
+}
+
+export function computeMonthlyPayrollSummary(
+  employees: Array<{ id: string; full_name: string; email: string; department: string; is_active: boolean }>,
+  records: Array<{ user_id: string; work_date: string; net_seconds: number; break_seconds: number; is_late: boolean }>,
+  yearMonth: string, // YYYY-MM
+  halfDayThresholdMinutes = 240
+): EmployeePayrollSummaryRow[] {
+  const halfDayThresholdSec = halfDayThresholdMinutes * 60;
+  const monthRecords = records.filter((r) => r.work_date.startsWith(yearMonth));
+
+  return employees
+    .filter((e) => e.is_active)
+    .map((emp) => {
+      const empRecs = monthRecords.filter((r) => r.user_id === emp.id);
+      const dayMap = new Map<string, { netSec: number; breakSec: number; isLate: boolean }>();
+
+      for (const r of empRecs) {
+        const cur = dayMap.get(r.work_date) ?? { netSec: 0, breakSec: 0, isLate: false };
+        cur.netSec += r.net_seconds || 0;
+        cur.breakSec += r.break_seconds || 0;
+        if (r.is_late) cur.isLate = true;
+        dayMap.set(r.work_date, cur);
+      }
+
+      let lateDays = 0;
+      let halfDays = 0;
+      let totalNetSeconds = 0;
+      let totalBreakSeconds = 0;
+
+      for (const day of dayMap.values()) {
+        totalNetSeconds += day.netSec;
+        totalBreakSeconds += day.breakSec;
+        if (day.isLate) lateDays += 1;
+        if (day.netSec > 0 && day.netSec < halfDayThresholdSec) halfDays += 1;
+      }
+
+      const presentDays = dayMap.size;
+      const avgHoursPerDay = presentDays > 0 ? Number((totalNetSeconds / presentDays / 3600).toFixed(2)) : 0;
+
+      return {
+        userId: emp.id,
+        fullName: emp.full_name,
+        email: emp.email,
+        department: emp.department,
+        presentDays,
+        sessionsCount: empRecs.length,
+        lateDays,
+        halfDays,
+        totalBreakSeconds,
+        totalNetSeconds,
+        avgHoursPerDay,
+      };
+    });
+}

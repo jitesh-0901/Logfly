@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calculateAttendanceMetrics, computeAttendancePeriodSummary } from '../src/utils/attendanceCalculations.ts';
+import {
+  calculateAttendanceMetrics,
+  computeAttendancePeriodSummary,
+  computeMonthlyPayrollSummary,
+} from '../src/utils/attendanceCalculations.ts';
 
 test('Scenario 1: Standard 9-hour IST shift with 30m lunch + 15m short break (on-time)', () => {
   // 09:30 AM IST -> 04:00 AM UTC; 06:30 PM IST -> 13:00 PM UTC
@@ -91,4 +95,34 @@ test('Scenario 6: Period contribution summary (1 Day, 1 Week, 1 Month, 1 Year)',
   assert.equal(summary.month1.sessions, 3);
   assert.equal(summary.year1.netSeconds, 36000);
   assert.equal(summary.year1.sessions, 4);
+});
+
+test('Scenario 7: Monthly payroll summary aggregates multiple daily check-ins accurately', () => {
+  const payroll = computeMonthlyPayrollSummary(
+    [
+      { id: 'u1', full_name: 'Aarav', email: 'a@logfly.com', department: 'Engineering', is_active: true },
+      { id: 'u2', full_name: 'Priya', email: 'p@logfly.com', department: 'Design', is_active: true },
+    ],
+    [
+      // u1 checked in twice on 2027-01-01 (3h + 5h = 8h total -> 1 present day, NOT half-day)
+      { user_id: 'u1', work_date: '2027-01-01', net_seconds: 10800, break_seconds: 0, is_late: true },
+      { user_id: 'u1', work_date: '2027-01-01', net_seconds: 18000, break_seconds: 900, is_late: false },
+      // u1 worked 3h on 2027-01-02 -> half-day
+      { user_id: 'u1', work_date: '2027-01-02', net_seconds: 10800, break_seconds: 0, is_late: false },
+      // Different month ignored
+      { user_id: 'u1', work_date: '2026-12-28', net_seconds: 28800, break_seconds: 0, is_late: false },
+    ],
+    '2027-01',
+    240
+  );
+
+  assert.equal(payroll.length, 2);
+  assert.equal(payroll[0].presentDays, 2);
+  assert.equal(payroll[0].sessionsCount, 3);
+  assert.equal(payroll[0].lateDays, 1);
+  assert.equal(payroll[0].halfDays, 1);
+  assert.equal(payroll[0].totalNetSeconds, 39600); // 11h
+  assert.equal(payroll[0].totalBreakSeconds, 900);
+  assert.equal(payroll[0].avgHoursPerDay, 5.5);
+  assert.equal(payroll[1].presentDays, 0);
 });
